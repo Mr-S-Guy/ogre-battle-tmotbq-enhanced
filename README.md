@@ -16,8 +16,8 @@ On this repository, open **Releases** and select **HD49b**. Expand **Assets** an
 
 | Platform | Download under Assets | First launch |
 | --- | --- | --- |
-| Windows x64 | `OgreBattle-HD49b-Beta1-Windows-x64.zip` | Extract all files and open `ogre-hd49.exe`. |
-| Linux x64 | `OgreBattle-HD49b-Beta1-Linux-x64.tar.gz` | Extract the archive. In the extracted folder, run `./ogre-hd49`. |
+| Windows x64 | `OgreBattle-HD49b-Public1-Windows-x64.zip` | Extract all files and open `ogre-hd49.exe`. |
+| Linux x64 | `OgreBattle-HD49b-Public1-Linux-x64.tar.gz` | Extract the archive. In the extracted folder, run `./ogre-hd49`. |
 
 Windows binaries are unsigned. Keep your security software enabled. The Linux build needs glibc 2.34 or later, SDL2 2.0.18 or later, and libcrypto 3. macOS support is experimental and available as source only.
 
@@ -59,6 +59,6 @@ Use **Issues → New issue** in this repository to report a bug or send playtest
 
 ## Source, credits and license
 
-The [build instructions](BUILD.txt) describe the public player build. The [source folder](source/) includes the development tools and upstream documentation. Some developer options are deliberately disabled in player builds. The matching source archive in **Releases** is `OgreBattle-HD49b-Beta1-Source.zip`. Checksums for all three archives are in `HD49b-Beta1-SHA256.txt`.
+The [build instructions](BUILD.txt) describe the public player build. The [source folder](source/) includes the development tools and upstream documentation. Some developer options are deliberately disabled in player builds. The matching source archive in **Releases** is `OgreBattle-HD49b-Public-Source.zip`. Checksums for all three archives are in `HD49b-Public1-SHA256.txt`.
 
 HD49b was prepared on December 30, 2026 as a modified version of [rue9x/ogre-battle-native v1.0.2](https://github.com/rue9x/ogre-battle-native/tree/v1.0.2). See [the GNU GPL v3](LICENSE), [SDL2 notice](source/packaging/player/SDL2-LICENSE.txt) and [DejaVu notice](source/third_party/fonts/DejaVu-LICENSE.txt). The program license grants no rights to the original game. This project is independent of the original publisher and upstream maintainers.
