@@ -1,0 +1,27 @@
+Ogre Battle: The March of the Black Queen
+HD49b for @PLAYER_OS@
+
+HUMAN DESIGN AND AI-DRIVEN IMPLEMENTATION
+The ideas for the HD49b improvements to this emulator came from the human
+project lead, who defined how the features should work and playtested the
+Windows build. AI tools, including ChatGPT and Codex, drove the
+implementation. They wrote and debugged code, developed automated tests
+and prepared documentation.
+
+You need your own unmodified US Super Nintendo ROM (.sfc or .smc).
+Unzip it first. Any filename works. The game data is not included.
+@PLAYER_REQUIRES@
+1. Extract this whole package to a new, private folder you own.
+   Keep the files together. Run as a standard user.
+2. @PLAYER_START@
+3. Drag the ROM into the setup window. @PLAYER_PICK@
+   When setup finishes, select Play.
+
+Next time, open @PLAYER_GAME@ directly. Saves stay in the user folder.
+
+Press Esc for the pause menu. Hold Space or the left trigger on your
+controller to see the controls for the current screen.
+@PLAYER_KEYS@
+
+If the display fails, open a terminal here and run
+@PLAYER_SAFE@ --safe-mode for one session. Back up the user folder before repairs.

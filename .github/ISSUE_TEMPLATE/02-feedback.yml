@@ -1,0 +1,29 @@
+name: Share playtest feedback
+description: Tell us what worked, where you got stuck or what could be clearer.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A successful test helps too. Keep ROMs, game files, saves, personal details and full logs private.
+        Use the bug form for reproducible glitches. Report security concerns privately through the Security tab.
+  - type: input
+    id: system
+    attributes:
+      label: Build, system and input device
+      placeholder: HD49b, Linux x64, Switch Pro controller
+    validations:
+      required: true
+  - type: textarea
+    id: trial
+    attributes:
+      label: What did you try?
+      description: Include the stage, setting or feature you tested and how far you played. Mark any story spoilers.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: How did it go?
+      description: Mention what felt good, anything confusing and suggestions for the next build.
+    validations:
+      required: true

@@ -1,0 +1,59 @@
+HD49a    /    DESKTOP CONTROLS
+
+Hold Space during play for the guide to the current screen, or choose
+Esc > Controls to browse the other tabs. The in-game guide follows the
+active keyboard, mouse or controller. Tap Space to type a space in a
+name. Hold for a quarter second to open the guide instead.
+
+ACTION                WINDOWS            LINUX              MAC
+Fullscreen            F11                F11 or Alt+Enter   Ctrl+Cmd+F
+Widescreen            F8                 F8                 Cmd+8
+Mouse lock            F6                 F6                 Cmd+6
+Save state            F5 or Ctrl+S       F5 or Ctrl+S       Cmd+S
+Load latest           F7 or Ctrl+L       F7 or Ctrl+L       Cmd+L
+Game screenshot       F12                F12                Cmd+P
+Rename on card        F9                 F9                 Cmd+9
+Restore in editor     F9                 F9                 Cmd+9
+Cancel rename         F10                F10                Cmd+0
+Erase in name         Backspace          Backspace          Delete
+Finish name           Enter              Enter              Return
+Secondary click       Right click        Right click        Control-click
+Paste setup path      Ctrl+V             Ctrl+V             Cmd+V
+
+On Mac, Cmd means Command. A right mouse button or a configured secondary
+click also works. The original function keys still work when delivered
+to the game. Some keyboards require Fn. Use the Command shortcuts to
+avoid depending on the top row. Select uses Right Shift or Backspace
+(Delete on a Mac) outside naming. This also provides an alternative
+when a trackpad has no middle button. Keypad Enter also works for Start.
+
+In play, X confirms and Z cancels. The arrow keys move the game pointer.
+WASD pans eligible maps. The 1 to 4 keys change the active speed and P
+toggles full pause. The physical letter positions follow US QWERTY.
+While naming, ordinary letters and digits type text. Save and load are
+disabled during a unit rename. Esc opens the menu or goes back one level.
+Use Q and E to change tabs. Scroll vertically with a wheel or trackpad.
+An incomplete scroll over one volume control cannot adjust the other.
+
+CONTROLLERS
+
+On all three platforms, hold LT, L2 or ZL for the controller guide.
+Use Back/View, Share/Create or Minus to open the menu. Hold the left
+trigger and tap that same button for SNES Select. The right stick pans
+eligible maps. The right trigger cycles speed. The on-screen diagram
+uses the type reported by SDL. A driver or input mapper can present
+a different physical controller as an Xbox or generic controller.
+
+DESKTOP CHECKS
+
+Use a separate profile. On a Mac, check Control-click, actual secondary
+click, natural scroll, Cmd shortcuts, display scaling and app switching.
+On Linux, try the available X11 and Wayland sessions, Alt+Enter, both
+screen widths, trackpad scrolling and cursor confinement. Check focus
+and keyboard release when switching applications. Drag between displays
+at different scale factors. Try both mouse and controller input after
+returning. Check that letters typed in a name never fire shortcuts.
+A system or desktop shortcut may take priority over the game.
+
+The Mac build is experimental. Testing here used simulated SDL events
+on Linux. No native macOS runtime or physical desktop is certified.

@@ -1,0 +1,92 @@
+Ogre Battle HD49b     |     Source for the player downloads
+30 December 2026
+
+HUMAN DESIGN AND AI-DRIVEN IMPLEMENTATION
+The ideas for the HD49b improvements to this emulator came from the human
+project lead, who defined how the features should work and playtested the
+Windows build. AI tools, including ChatGPT and Codex, drove the
+implementation. They wrote and debugged code, developed automated tests
+and prepared documentation.
+
+Modified distribution of rue9x/ogre-battle-native v1.0.2
+https://github.com/rue9x/ogre-battle-native/tree/v1.0.2
+Upstream commit 74e8c5c9b9cdbbccf1acfbd2ed0793c057468a07
+See source/LICENSE, source/third_party/fonts/DejaVu-LICENSE.txt and
+source/packaging/player/SDL2-LICENSE.txt. Game content is excluded.
+
+Use the steps below from the directory containing source. The upstream
+README describes the development build. HD49b player releases use the
+interpreter, with no ROM needed at build time. OGRE_PLAYER=ON turns off
+development entry points and restricts the files installed by CMake.
+Use a fresh, empty output folder for each release. Keep the corresponding
+source download available with the player archives. Do not distribute a
+working directory, an installation with a data folder, or any profile.
+
+Linux x86-64
+
+The build requires a C11 compiler, CMake, Python 3, SDL2 and OpenSSL 3
+development packages. The supplied Linux binaries used glibc with
+required versions through 2.34 and system SDL2. From a shell run
+
+cmake -S source -B build -DOGRE_PLAYER=ON -DOGRE_RECOMP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG"
+cmake --build build --target ogre ogre-install -j 2
+cmake --install build --prefix "$PWD/player-linux" --strip
+
+Windows x64
+
+For the Linux cross build, use llvm-mingw and the SDL 2.32.10 x64 MinGW
+development package. Set OGRE_MINGW_ROOT to the toolchain directory,
+add its bin directory to PATH and set SDL2_DIR to the x86_64-w64-mingw32
+lib/cmake/SDL2 directory. Use the matching unmodified SDL2.dll. The build
+links to Windows BCrypt for SHA-256. Run
+
+cmake -S source -B win -DCMAKE_TOOLCHAIN_FILE="$PWD/source/cmake/mingw-w64.cmake" -DOGRE_MINGW_COMPILER=clang -DOGRE_MINGW_ROOT="$OGRE_MINGW_ROOT" -DSDL2_DIR="$SDL2_DIR" -DOGRE_PLAYER=ON -DOGRE_RECOMP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG"
+cmake --build win --target ogre ogre-install -j 2
+cmake --install win --prefix "$PWD/player-win" --strip
+
+macOS
+
+This is an experimental source target. With a Mac, command line developer
+tools, Python 3, CMake and SDL2 installed, run
+
+bash "Build on Mac.command"
+
+The script builds the same player configuration using CommonCrypto.
+No Mac binary is included. Native testing is still needed.
+
+Player behavior
+
+The game starts the adjacent installer on first launch. The installer
+accepts a user-selected file. For a noninteractive local install, use
+ogre-install --no-gui followed by the full path to the selected file.
+No default ROM path is searched. The destination is the executable folder.
+Keep game files, settings and saves in a private, locally writable folder.
+Use a standard account. The program requests no elevation. All diagnostics
+stay local. The player build does not use the developer setup variables.
+
+Game options include --verify-install, --safe-mode and --reset-settings.
+--enable-mods is an explicit opt-in for trusted local mods and optional
+gamecontrollerdb.txt beside the executable. Safe mode disables both.
+Use a separate profile by extracting to a separate folder. Do not open
+a mod-dependent campaign without its original trusted mods. Game and
+installer checks verify the stock game, not third-party additions. Protect
+the entire folder, its executables and libraries from untrusted changes.
+
+Verification
+
+On Linux, after building, use a private game file for the player tests.
+The test creates a temporary installation and cleans it up on exit.
+
+python3 source/checks/hd49b_player.py player-linux "/path/to/original.sfc"
+
+Other developer tests under source/checks use a separate OGRE_PLAYER=OFF
+build and may require local test data. Earlier optional song examples
+are omitted. No personal files, ROMs or preinstalled game packs are needed
+to compile either target. The archive excludes executable QA utilities.
+
+Before public distribution, test the final Windows archive as a standard
+user on a clean Windows machine with Defender enabled. Check setup, path
+handling, saving, recovery, controls and display switching. The Windows
+artifacts are unsigned and were cross-compiled. Their static checks do not
+replace those tests. Hashes check consistency against a trusted copy and
+do not authenticate the publisher. The program is not a security sandbox.

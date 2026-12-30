@@ -1,0 +1,60 @@
+name: Report a bug
+description: Describe a crash, a setup problem or something that behaved unexpectedly.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Please keep ROMs, installed game files, saves, personal details and full logs private.
+        For a possible security vulnerability, use **Security → Report a vulnerability** instead.
+  - type: input
+    id: build
+    attributes:
+      label: Build and operating system
+      placeholder: HD49b on Windows 11 x64
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      options:
+        - Download, setup or first launch
+        - Title, opening or naming
+        - World map or battlefield
+        - Combat or cutscene
+        - Unit editing or renaming
+        - Save, load or settings
+        - Audio or speed
+        - Display or controls
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Input device and display
+      description: Include your controller type, resolution and widescreen setting if relevant.
+      placeholder: Mouse and keyboard, 2560 × 1440 fullscreen, widescreen on
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include the screen or stage, actions in order, and whether the problem repeats.
+      placeholder: |
+        1. Start on the battlefield at 2x speed.
+        2. Open the unit card.
+        3. Switch from mouse to controller.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened, and what did you expect?
+      description: Mention any error text, progress loss or workaround. Remove personal file paths.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Any extra details?
+      description: For example, a fresh installation, imported save, input mapper or optional mods.
