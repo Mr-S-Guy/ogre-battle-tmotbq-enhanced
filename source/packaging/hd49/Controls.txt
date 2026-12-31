@@ -1,4 +1,4 @@
-HD49a    /    DESKTOP CONTROLS
+HD50d    /    v1.1.0-public.1    /    DESKTOP CONTROLS
 
 Hold Space during play for the guide to the current screen, or choose
 Esc > Controls to browse the other tabs. The in-game guide follows the
@@ -34,6 +34,21 @@ While naming, ordinary letters and digits type text. Save and load are
 disabled during a unit rename. Esc opens the menu or goes back one level.
 Use Q and E to change tabs. Scroll vertically with a wheel or trackpad.
 An incomplete scroll over one volume control cannot adjust the other.
+
+PAUSE MENU
+
+Scroll with the wheel, Up/Down, W/S, the D-pad or the left stick.
+Down from Speed in Game Options moves to Reputation in Field Guide.
+Use Left/Right, A/D, Q/E, Page Up/Page Down or the shoulder buttons
+to switch sides. Each section remembers its selection until you resume.
+To open a choice, click it or press Enter or controller confirm.
+Esc, right click and controller cancel go back one level.
+
+In Items, click a row or use Up/Down and Enter. On a controller,
+Up/Down selects the item directly. Left/Right changes the category.
+R or the top face button changes the sort order. Click Locations
+(Spoiler), press L or use controller confirm to show or hide sources.
+Use Q/E, the shoulders or the wheel over the details to scroll them.
 
 CONTROLLERS
 

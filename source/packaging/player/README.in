@@ -1,12 +1,11 @@
 Ogre Battle: The March of the Black Queen
-HD49b for @PLAYER_OS@
+HD50d for @PLAYER_OS@
 
 HUMAN DESIGN AND AI-DRIVEN IMPLEMENTATION
-The ideas for the HD49b improvements to this emulator came from the human
-project lead, who defined how the features should work and playtested the
-Windows build. AI tools, including ChatGPT and Codex, drove the
-implementation. They wrote and debugged code, developed automated tests
-and prepared documentation.
+The ideas for the HD50d improvements to this emulator came from the human
+project lead, who defined how the features should work. AI tools,
+including ChatGPT and Codex, drove the implementation. They wrote
+and debugged code, developed automated tests and prepared documentation.
 
 You need your own unmodified US Super Nintendo ROM (.sfc or .smc).
 Unzip it first. Any filename works. The game data is not included.
@@ -19,8 +18,21 @@ Unzip it first. Any filename works. The game data is not included.
 
 Next time, open @PLAYER_GAME@ directly. Saves stay in the user folder.
 
-Press Esc for the pause menu. Hold Space or the left trigger on your
-controller to see the controls for the current screen.
+Press Esc or the controller's View, Back, Share, Create or minus button
+to pause. Game Options is on the left. Field Guide is on the right.
+Scroll with the wheel, Up and Down, W and S, the D-pad or the left stick.
+One step down from Speed moves to Reputation. Left and Right, A and D,
+Q and E or the shoulder buttons switch columns and recall your last
+choice. Use the mouse to point and click any entry directly.
+Press Esc or the controller's cancel button to go back one level.
+During play, hold Space or the left trigger to see the current controls.
+
+Open Items in the Field Guide for a read-only item guide. Click an item or use
+Up and Down, then Enter. Left and Right change the category. R cycles the
+sort order. The controller guide at the bottom follows your active device.
+Select Locations (Spoiler), press L or use the controller confirm button
+to show or hide shops and item sources. Scroll over the right panel or
+use Q/E or the shoulder buttons. Esc goes back one level.
 @PLAYER_KEYS@
 
 If the display fails, open a terminal here and run

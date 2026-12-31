@@ -339,7 +339,8 @@ int frontend_run(const Options *o) {
         unsigned actions=0;
         int modal=menu.open;
         int esc_toggled=0;
-        int day_tap=0;
+        int initial_page=menu.open?menu.page:-1,initial_row=menu.row;
+        menu.history_gate=HISTORY_READY;
         int reconnect=0;
         rename_scan(&rename_ui);
         int focus_id=rename_ui.focus ? rename_ui.card.id : -1;
@@ -380,7 +381,7 @@ int frontend_run(const Options *o) {
                 interrupted=1;
             int pad_input=pad_event(pads,&ev,&actions);
             if (!active_event) {
-                actions=0;day_tap=0;
+                actions=0;
                 for (int i=0;i<4;i++) pad_suspend(&pads[i]);
                 if (ev.type==SDL_WINDOWEVENT || ev.type==SDL_KEYDOWN)
                     memcpy(suspended_keys,SDL_GetKeyboardState(NULL),sizeof suspended_keys);
@@ -395,12 +396,6 @@ int frontend_run(const Options *o) {
             } else if (pad_input) {
                 hint.last=ev.type==SDL_CONTROLLERAXISMOTION ? ev.caxis.which : ev.cbutton.which;
                 take_controller(&pointer,&cursor);
-                if (menu.open && menu.days.active && menu.page!=PM_CLASSES &&
-                    ev.type==SDL_CONTROLLERBUTTONDOWN && ev.cbutton.button==SDL_CONTROLLER_BUTTON_X) {
-                    // A short tap can be released before the next pad poll.
-                    for(int i=0;i<4;i++) if(pads[i].device && pads[i].id==ev.cbutton.which &&
-                                           !pad_modifier(&pads[i]))day_tap=1;
-                }
                 if (ev.type==SDL_CONTROLLERAXISMOTION && ev.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT)
                     guide.owner=ev.caxis.which;
             }
@@ -429,7 +424,12 @@ int frontend_run(const Options *o) {
                 !(ev.type==SDL_KEYDOWN && (ev.key.keysym.sym==SDLK_F6 ||
                   ev.key.keysym.sym==SDLK_F8 || ev.key.keysym.sym==SDLK_F11))) {
                 if(menu.open && game_focused(win)) {
-                    if(ev.type==SDL_MOUSEWHEEL) wheel_events++;
+                    if(ev.type==SDL_MOUSEWHEEL) {
+                        wheel_events++;
+                        // Keyboard entry and display changes need not send a
+                        // motion event. Use the sword's logical coordinates.
+                        if(mouse)pm_item_pointer(&menu,cursor.x,cursor.y);
+                    }
                     pm_event(&menu,&ev,mouse);
                 }
                 continue;
@@ -482,7 +482,7 @@ int frontend_run(const Options *o) {
                 // Mouse-up may be delivered to another application. Stop
                 // slider and scroll-bar drags before accepting motion again.
                 menu.drag=0;
-                menu.wheel=0;
+                menu.wheel=menu.items.place_wheel=0;
                 game_scroll=menu.wheel_steps=(ScrollInput){0};
                 view.refresh = 1;
                 pointer.dirty = 1;
@@ -497,10 +497,12 @@ int frontend_run(const Options *o) {
             } else if (ev.type == SDL_KEYDOWN && !ev.key.repeat &&
                        ev.key.keysym.sym == SDLK_F5) {
                 if (ev.key.keysym.scancode==SDL_SCANCODE_S) block_s=1;
+                if(!pm_history_claim(&menu))continue;
                 osd_show(history_save() ? "STATE SAVED" : "STATE SAVE FAILED");
                 fprintf(stderr, "save state -> %s\n", state_path);
             } else if (ev.type == SDL_KEYDOWN && !ev.key.repeat &&
                        ev.key.keysym.sym == SDLK_F7) {
+                if(!pm_history_claim(&menu))continue;
                 osd_show((loaded |= history_load(0)) ? "STATE LOADED" : "NO STATE TO LOAD");
             } else if (ev.type == SDL_MOUSEMOTION) {
                 // logical-size rendering gives us SNES screen coordinates directly
@@ -579,8 +581,18 @@ int frontend_run(const Options *o) {
             modal=1;
         }
         int was_classes=menu.page==PM_CLASSES;
-        if(day_tap && !was_classes && !esc_toggled)pad_joy|=0x4000;
-        pm_pad(&menu,pad_joy,menu.open && !(actions&PAD_MENU) && !esc_toggled && game_focused(win));
+        // Drain on every frame so gameplay, focus changes and page
+        // switches cannot leave an old tap for the next menu.
+        uint16_t taps=0;
+        for(int i=0;i<4;i++)taps|=pad_take_menu_taps(&pads[i]);
+        int stable=!interrupted && menu.page==initial_page;
+        // Keyboard and mouse events have already been processed. Never
+        // let a simultaneous controller confirm follow a moved selection
+        // into a different page, out of pause or onto a save/quit choice.
+        if((menu.page==PM_HOME || menu.page==PM_SAVE || menu.page==PM_QUIT) &&
+           menu.row!=initial_row)stable=0;
+        int accept=stable && menu.open && !(actions&PAD_MENU) && !esc_toggled && game_focused(win);
+        pm_pad_edges(&menu,pad_joy,taps,accept);
         if(modal) {
             held_menu_trigger=1;
             if(menu.open && (actions&PAD_RATE) && menu.page==PM_SPEED) pm_flip(&menu,1);
@@ -617,8 +629,13 @@ int frontend_run(const Options *o) {
         if ((keys&j) && previous_use==cursor.last_use) cursor.pad=1; // keyboard keeps the lock
         if (rename_active()) actions &= PAD_WHILE_RENAMING;
         if(!modal) j=rename_pad(&rename_ui,j,!loaded && !pace.paused && game_focused(win));
-        if (actions & PAD_LOAD) osd_show((loaded |= history_load(0)) ? "STATE LOADED" : "NO STATE TO LOAD");
-        if (actions & PAD_SAVE) osd_show(history_save() ? "STATE SAVED" : "STATE SAVE FAILED");
+        // Both shoulders together are ambiguous. Do not load and then
+        // immediately save the old state back into the newest slot.
+        unsigned history_action=actions & (PAD_LOAD|PAD_SAVE);
+        if(history_action==PAD_LOAD && pm_history_claim(&menu))
+            osd_show((loaded |= history_load(0)) ? "STATE LOADED" : "NO STATE TO LOAD");
+        if(history_action==PAD_SAVE && pm_history_claim(&menu))
+            osd_show(history_save() ? "STATE SAVED" : "STATE SAVE FAILED");
         if (actions & PAD_FULL) toggle_fullscreen(win,&fullscreen,&view,&pointer);
         if (actions & PAD_WIDE) toggle_wide(&view);
         // Controller takeover is temporary. Only F6 changes the saved lock.
@@ -666,7 +683,7 @@ int frontend_run(const Options *o) {
         if(loaded || modal || stopped || pointer.controller)game_scroll=(ScrollInput){0};
         if(!foreground || pointer.controller) {
             menu.wheel_steps=(ScrollInput){0};
-            menu.wheel=0;
+            menu.wheel=menu.items.place_wheel=0;
         }
         if (stopped && from_history) history_restore_view();
         if (loaded || !running || stopped || !map_input_enabled(win)) ui_pointer_leave();
@@ -961,7 +978,7 @@ int frontend_run(const Options *o) {
         FILE *log = hd49_optional_ok(log_path) ? fopen(log_path,"w") : NULL;
         if (log) {
             const char *driver = SDL_GetCurrentAudioDriver();
-            fprintf(log, "HD49b / 1.0.2\naudio=%s block=%u last_scale=%d frames=%u\n",
+            fprintf(log, "HD50d / 1.0.2\naudio=%s block=%u last_scale=%d frames=%u\n",
                     adev && driver ? driver : "unavailable", adev ? (unsigned)have.samples : 0, hd_scale, frame);
             fprintf(log, "empty_queue_checks=%u low_queue_checks=%u queue_errors=%u queue_full=%u\n",
                     gaps, low, errors, full);
@@ -999,7 +1016,7 @@ int frontend_run(const Options *o) {
         hardware_error(win,"The game could not finish saving. Recent progress may be missing. Keep the entire user folder, check free space and file permissions, and look in user/backups for earlier saves.");
     } else if (sram_backup_failed()) {
         hd49_note("Campaign saved but backup failed on exit.");
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING,"Ogre Battle HD49b",
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING,"Ogre Battle HD50d",
             "Your current campaign was saved, but its backup failed. Check free disk space and write access to the backup folder.",win);
     }
     if (video_error)

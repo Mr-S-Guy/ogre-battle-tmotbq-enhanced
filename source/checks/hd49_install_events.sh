@@ -15,18 +15,18 @@ cc -O2 ${HD19_TEST_FLAGS:-} -I"$s/src" $(sdl2-config --cflags) "$s"/src/installe
 for test in drop paste forwarding; do
   d="$temp/$test Game"
   mkdir "$d"
-  cp "$b/ogre" "$d/ogre-hd49"
+  cp "$b/ogre" "$d/ogre-hd50d"
   cp "$temp/driver" "$d/ogre-install"
   if [[ $test == paste ]];then export HD49_PASTE=1;fi
   if [[ $test == forwarding ]];then
     cp "$b/ogre-install" "$d/ogre-install"
-    OGRE_INSTALL_DROP="$temp/nonexistent" timeout 90 "$d/ogre-hd49" "$HD49_INPUT"
+    OGRE_INSTALL_DROP="$temp/nonexistent" timeout 90 "$d/ogre-hd50d" "$HD49_INPUT"
   else
-    timeout 90 "$d/ogre-hd49"
+    timeout 90 "$d/ogre-hd50d"
   fi
   test -s "$temp/event-done.png"
   rm "$temp/event-done.png"
-  timeout 90 "$d/ogre-hd49" --verify-install
+  timeout 90 "$d/ogre-hd50d" --verify-install
   cmp "$3" "$HD49_INPUT"
-  echo "PASS HD49 game launch to setup, $test, program and profile verification, unchanged input."
+  echo "PASS HD50d game launch to setup, $test, program and profile verification, unchanged input."
 done

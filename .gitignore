@@ -49,6 +49,7 @@ Testing/
 ogre
 ogre-install
 ogre-hd49
+ogre-hd50d
 *.a
 *.o
 *.obj

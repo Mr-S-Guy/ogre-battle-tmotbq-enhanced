@@ -27,13 +27,15 @@ static const int heights[]={224,336,448,600,720,768,900,1080,1200,1440,2160,4320
 // Each glyph at each used size must put visible ink inside its own
 // columns. A duplicate render also exercises cold vs cached masks.
 static void ink(unsigned ch,int w,int h) {
-    static uint8_t seen[128][257][160];
-    static uint32_t a[256*320],b[256*320];
-    assert(ch<128 && gd_ranges[ch][1]!=0 && w>0 && w<=256 && h>0 && h<160);
+    // The two-column title is 23 design pixels tall at up to 8x raster scale.
+    enum { max_height=23*8 };
+    static uint8_t seen[128][257][max_height+1];
+    static uint32_t a[256*2*max_height],b[256*2*max_height];
+    assert(ch<128 && gd_ranges[ch][1]!=0 && w>0 && w<=256 && h>0 && h<=max_height);
     if(seen[ch][w][h])return;
     seen[ch][w][h]=1;
     int height=h*2,offset=h/4;
-    assert(height<=320);
+    assert((size_t)w*height<=SDL_arraysize(a));
     memset(a,0,sizeof(uint32_t)*w*height);
     memset(b,0,sizeof(uint32_t)*w*height);
     gd_ink(a,w,w,height,0,offset,w,h,ch,0xffffffff);
@@ -105,9 +107,7 @@ static void check(int w,int h) {
     }
 }
 static void pause_paint(PauseMenu *m) {
-    static const int widths[]={288,488,488,488,488,488,488,424};
-    static const int high[]={396,320,340,372,420,420,320,210};
-    m->pw=widths[m->page];m->ph=high[m->page];
+    pm_dimensions(m);
     pm_paint(m,&c);
     check(m->pw+4,m->ph+4);
 }

@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as temp:
  first=(home/'data/base/manifest.ini').stat().st_mtime_ns
  old=(home/'user/ogre.srm').read_bytes()
  play('start.sh',home,'Startup check')
- play('ogre-hd49',home,'Startup check')
+ play('ogre-hd50d',home,'Startup check')
  assert (home/'data/base/manifest.ini').stat().st_mtime_ns==first and old==(home/'user/ogre.srm').read_bytes()
  assert len(list((home/'data').glob('base*')))==1
  assert not list((home/'user').glob('.check-*'))

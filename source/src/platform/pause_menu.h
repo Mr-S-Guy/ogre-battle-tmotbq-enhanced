@@ -5,16 +5,20 @@
 #include <errno.h>
 #include "game/wram.h"
 #include "field_manual.h"
+#include "item_catalog.h"
 #include "book_map_icon.h"
 #include "map_days.h"
 #include "scroll_input.h"
-enum { PM_HOME, PM_SOUNDS, PM_CONTROLS, PM_SAVE, PM_REP, PM_CLASSES, PM_SPEED, PM_QUIT };
+enum { PM_HOME, PM_SOUNDS, PM_CONTROLS, PM_SAVE, PM_REP, PM_CLASSES, PM_ITEMS, PM_SPEED, PM_QUIT };
 enum { PM_BACK=100, PM_SLIDER=110, PM_VALUE=120, PM_NODE=150, PM_UP=160, PM_DETAIL=165, PM_REVEAL=166, PM_PREVIEW, PM_RAIL, PM_PLAY, PM_UNIT_MINUS=170, PM_UNIT_PLUS, PM_TOWN_MINUS, PM_TOWN_PLUS, PM_BONUS, PM_LEADER, PM_TAB=180 };
 enum { PM_BLUE=0xff152051u, PM_GOLD=0xffffd46au, PM_FAINT=0xffbaccefu,
        PM_IVORY=0xfffff5c5u, PM_PAPER=0xfffffef9u };
 typedef struct {SDL_Rect rect; int action;} PauseHit;
+enum { HISTORY_DIRECT, HISTORY_READY, HISTORY_USED };
 typedef struct {
     int open,page,row,home,hover,dirty,type,drag,changed;
+    int home_pick[2],home_pointer;
+    SDL_Point home_mouse;
     int temporary; // Safe mode may change every setting in memory only.
     int scroll,book_top,book_focus,book_leader,grab,preview_fx;
     float wheel;
@@ -28,13 +32,52 @@ typedef struct {
     PauseHit hit[42];
     Uint32 repeat;
     uint16_t last;
-    int load,quit;
+    int load,quit,history_gate;
     GuideImage menu,badge;
     MapDays days;
+    ItemList items;
 } PauseMenu;
 
 static int pm_bound(int n,int low,int high) { return n<low?low:n>high?high:n; }
 static int pm_wrap(int i,int n) {return ((i%n)+n)%n;}
+#include "item_input.h"
+
+// Home actions retain their original IDs. The table is also the wheel
+// and Up/Down order, independent of the page numbers used by pm_go.
+enum { PM_RESUME=PM_QUIT, PM_HOME_W=456, PM_HOME_H=310, PM_FOOT_Y=280 };
+static const struct { int action,column,y; } pm_cells[]={
+    {PM_SOUNDS-1,  0,127}, {PM_CONTROLS-1,0,158},
+    {PM_SAVE-1,    0,189}, {PM_SPEED-1,   0,220},
+    {PM_REP-1,     1,139}, {PM_CLASSES-1, 1,174}, {PM_ITEMS-1,1,209},
+    {PM_RESUME,    0,PM_FOOT_Y}, {PM_QUIT-1,1,PM_FOOT_Y}
+};
+static int pm_cell(int action) {
+    for(int i=0;i<(int)SDL_arraysize(pm_cells);i++)
+        if(pm_cells[i].action==action)return i;
+    return 0;
+}
+static void pm_home_select(PauseMenu *m,int action) {
+    int i=pm_cell(action);
+    if(pm_cells[i].y!=PM_FOOT_Y)m->home_pick[pm_cells[i].column]=action;
+    m->row=action;
+    m->dirty=1;
+}
+static void pm_home_step(PauseMenu *m,int steps) {
+    int i=pm_wrap(pm_cell(m->row)+steps,(int)SDL_arraysize(pm_cells));
+    m->hover=-1;
+    pm_home_select(m,pm_cells[i].action);
+}
+static void pm_home_column(PauseMenu *m,int right) {
+    int i=pm_cell(m->row);
+    if(pm_cells[i].column==right)return;
+    if(pm_cells[i].y==PM_FOOT_Y) {
+        pm_home_select(m,right?PM_QUIT-1:PM_RESUME);
+        return;
+    }
+    int action=m->home_pick[right];
+    if(pm_cells[pm_cell(action)].column!=right)action=right?PM_REP-1:PM_SOUNDS-1;
+    pm_home_select(m,action);
+}
 
 // Project a real roster group against a real town. Each operation mirrors
 // bank 05. In particular, TAX at 05:87BE uses the high byte left by the
@@ -175,6 +218,13 @@ static void pm_rate(PauseMenu *m,int choice) {
     }
     if (!m->open) pm_store(m);
 }
+// Reserve at most one save or load per SDL input batch, across devices.
+// Direct calls outside the frontend loop are separate commands.
+static int pm_history_claim(PauseMenu *m) {
+    if(m->history_gate==HISTORY_USED)return 0;
+    if(m->history_gate==HISTORY_READY)m->history_gate=HISTORY_USED;
+    return 1;
+}
 static void pm_history(PauseMenu *m) {
     for(int i=0;i<STATE_SLOTS;i++) m->valid[i]=history_read(i,m->stamp[i],sizeof m->stamp[i]);
 }
@@ -185,11 +235,13 @@ static void pm_day_toggle(PauseMenu *m) {
 }
 static void pm_page(PauseMenu *m,int page) {
     m->days.hot=0;m->days.dirty=1;
+    m->home_pointer=0;
     m->page=page;m->pos=0;m->row=page==PM_HOME?m->home:page==PM_QUIT?1:(page==PM_SPEED && pm_scene()==2);
     m->hits=0;m->hover=-1;m->drag=0;m->detail=0;m->reveal=0;m->dirty=1;m->notice[0]=0;m->branch=-1;
     m->scroll=0;m->book_top=1;m->book_focus=0;m->wheel=0;
     m->wheel_steps=(ScrollInput){0};
     if(page==PM_SAVE) pm_history(m);
+    if(page==PM_ITEMS){item_labels();m->items=(ItemList){0};item_build(&m->items);}
     if(page==PM_CLASSES) {m->book_index=1;m->book_leader=0;book_labels();}
 }
 static void pm_toggle(PauseMenu *m,int context) {
@@ -200,7 +252,9 @@ static void pm_toggle(PauseMenu *m,int context) {
     m->drag=0;
     if (m->open) {
         days_read(&m->days,m->context);
-        m->home=0;pm_page(m,PM_HOME);
+        m->home=m->home_pick[0]=PM_SOUNDS-1;
+        m->home_pick[1]=PM_REP-1;
+        pm_page(m,PM_HOME);
     } else {
         m->days.active=0;
         pm_store(m);
@@ -209,9 +263,9 @@ static void pm_toggle(PauseMenu *m,int context) {
 }
 static int pm_rows(PauseMenu *m) {
     switch (m->page) {
-    case PM_HOME:return 8;
+    case PM_HOME:return (int)SDL_arraysize(pm_cells);
     case PM_SAVE:return STATE_SLOTS+1;
-    case PM_REP:case PM_CONTROLS:case PM_CLASSES:return 1;
+    case PM_REP:case PM_CONTROLS:case PM_CLASSES:case PM_ITEMS:return 1;
     default:return 2;
     }
 }
@@ -263,8 +317,13 @@ static int pm_tabs(const PauseMenu *m,GuideTab *tabs) {
 static void pm_flip(PauseMenu *m,int delta) {
     m->dirty=1;m->hover=-1;
     switch (m->page) {
+    case PM_HOME:pm_home_column(m,delta>0);break;
     case PM_REP:pm_scroll(m,m->scroll+delta*BOOK_STEP*4);break;
     case PM_CONTROLS:m->pos=pm_wrap(m->pos+delta,pm_tabs(m,NULL));break;
+    case PM_ITEMS:
+        if(m->items.places)pm_location_scroll(m,delta*PLACES_STEP);
+        else pm_item_move(m,delta*ITEM_ROWS,1);
+        break;
     case PM_CLASSES:
         pm_choose_class(m,m->book_index+delta*4);break;
     case PM_QUIT:m->row^=1;break;
@@ -275,6 +334,10 @@ static void pm_flip(PauseMenu *m,int delta) {
 }
 static void pm_go(PauseMenu *m,int action) {
     m->dirty=1;m->hover=-1;
+    if(m->page==PM_ITEMS && action==PM_BACK && m->items.places) {
+        pm_location_toggle(m);return;
+    }
+    if(m->page==PM_ITEMS && action!=PM_BACK) {pm_item_click(m,action);return;}
     if(action==PM_PLAY && m->page==PM_SOUNDS) {
         m->preview_fx=1;m->row=1;return;
     }
@@ -343,12 +406,14 @@ static void pm_go(PauseMenu *m,int action) {
     if(action<0 || action>=pm_rows(m)) return;
     m->row=action;
     if(m->page==PM_HOME) {
-        if(action==7) {pm_toggle(m,0);return;}
+        if(action==PM_RESUME) {pm_toggle(m,0);return;}
+        pm_home_select(m,action);
         m->home=m->row;pm_page(m,action+1);
     } else if(m->page==PM_QUIT) {
         if(action==0)m->quit=1;
         else pm_page(m,PM_HOME);
     } else if(m->page==PM_SAVE) {
+        if(!pm_history_claim(m))return;
         const char *msg=NULL;
         if(rename_active()) msg="Finish renaming before saving or loading.";
         else if(!action) {
@@ -367,10 +432,25 @@ static void pm_nav(PauseMenu *m,unsigned j) {
     if(!j)return;
     m->dirty=1;m->hover=-1;m->drag=0;
     if(j&0x8000) {pm_go(m,PM_BACK);return;}
+    if(m->page==PM_HOME) {
+        m->wheel_steps=(ScrollInput){0};
+        if(y)pm_home_step(m,y);
+        else if(x)pm_home_column(m,x>0);
+        else if(j&0x30)pm_flip(m,j&0x20?-1:1);
+        else if((j&0x1080) && !(j&0x0f00))pm_go(m,m->row);
+        return;
+    }
     if(m->page==PM_SOUNDS && (j&0x40 || (m->row==1 && (j&0x1080)))) {
         pm_go(m,PM_PLAY);return;
     }
     if(j&0x30) {pm_flip(m,j&0x20?-1:1);return;}
+    if(m->page==PM_ITEMS) {
+        if(j&0x40)pm_item_change(m,0,1);
+        else if(x)pm_item_change(m,1,x);
+        else if(y)pm_item_move(m,y,1);
+        else if(j&0x80)pm_location_toggle(m);
+        return;
+    }
     if(m->page==PM_REP) {
         if(j&0x1080)pm_go(m,PM_PREVIEW);
         else if(m->pos) {
@@ -400,14 +480,27 @@ static void pm_nav(PauseMenu *m,unsigned j) {
     else if(x || m->page==PM_CONTROLS) pm_flip(m,x?x:y);
     else if(y) m->row=pm_wrap(m->row+y,pm_rows(m));
 }
-static void pm_pad(PauseMenu *m,uint16_t j,int enabled) {
+static void pm_pad_edges(PauseMenu *m,uint16_t j,uint16_t taps,int enabled) {
     Uint32 now=SDL_GetTicks();
     unsigned fresh=j&~m->last;
     if (j!=m->last)m->repeat=now+330;
     else if (j && SDL_TICKS_PASSED(now,m->repeat)) {
-        fresh=j&0xf00;m->repeat=now+(m->page==PM_SOUNDS?40:110);
+        fresh=j&0xf00;
+        // Only the scroll buttons repeat in addition to directions.
+        // Never repeat the spoiler toggle or back while a button is held.
+        if(m->page==PM_ITEMS && m->items.places)fresh|=j&0x30;
+        m->repeat=now+(m->page==PM_SOUNDS?40:(fresh&0x30)?170:110);
     }
+    // Record only held controls. Consecutive taps on successive frames
+    // must both work without retriggering a held button. Never combine a
+    // recovered tap with a simultaneous move into a save/load/quit action.
     m->last=j;
+    fresh|=taps;
+    if(m->page==PM_HOME || m->page==PM_SAVE || m->page==PM_QUIT) {
+        // Entering a page or acting on a save/quit choice needs a distinct
+        // confirm, separate from directions, shoulders, sort and tracker.
+        if((fresh|j)&0x4f70)fresh&=~0x1080u;
+    } else if(taps && (fresh&0x0f70))fresh&=~0x1080u;
     if(enabled && fresh) {
         if(m->days.hot){m->days.hot=0;m->days.dirty=1;}
         if(m->days.active && m->page!=PM_CLASSES && (fresh&0x4000) && !(fresh&0x8000)) {
@@ -417,18 +510,25 @@ static void pm_pad(PauseMenu *m,uint16_t j,int enabled) {
         m->book_focus=0;pm_nav(m,fresh);
     }
 }
+static inline void pm_pad(PauseMenu *m,uint16_t j,int enabled) {
+    pm_pad_edges(m,j,0,enabled);
+}
 static int pm_keynum(SDL_Keycode s) {
     return s>=SDLK_1 && s<=SDLK_4 ? s-SDLK_1+1 :
            s>=SDLK_KP_1 && s<=SDLK_KP_4 ? s-SDLK_KP_1+1 : 0;
 }
-// Give the card its own space. In original width, the home page fits
-// beside it. Wide subpages can use the space below it instead. Rasterize
+// Keep the two-column home panel centered under the map-days card.
+// Other pages can fit beside or below the card. Rasterize
 // at the final output resolution, with the same transform for hit tests.
 static SDL_Rect pm_layout(const PauseMenu *m) {
     int screen=256+2*ui_margin,w=(m->pw+4)/2,h=(m->ph+4)/2;
     SDL_Rect panel={ui_margin+(256-m->pw/2)/2,(224-m->ph/2)/2,w,h};
     if(!m->days.active)return panel;
     int right=DAY_X+DAY_W+DAY_GAP, below=DAY_Y+DAY_H+DAY_GAP;
+    if(m->page==PM_HOME && below+h<=221) {
+        if(panel.y<below)panel.y=below;
+        return panel;
+    }
     if(panel.x>=right || panel.y>=below)return panel;
     if(right+w<=screen-2)panel.x=right;
     else {
@@ -450,6 +550,11 @@ static SDL_Point pm_local_point(const PauseMenu *m,int x,int y) {
     int a=x-r.x,b=y-r.y;
     // Positions left or above the panel must remain outside its bounds.
     return (SDL_Point){a<0?2*a:a*(m->pw+4)/r.w,b<0?2*b:b*(m->ph+4)/r.h};
+}
+static void pm_item_pointer(PauseMenu *m,int x,int y) {
+    if(m->page!=PM_ITEMS || !m->pw || !m->ph)return;
+    SDL_Point local=pm_local_point(m,x,y);
+    m->items.over_card=local.x>=175 && local.x<m->pw && local.y>=56 && local.y<m->ph;
 }
 static int pm_class_key(PauseMenu *m,SDL_Keycode s,int repeat) {
     if(m->branch>=0) {
@@ -485,6 +590,7 @@ static int pm_class_key(PauseMenu *m,SDL_Keycode s,int repeat) {
 static void pm_event(PauseMenu *m,const SDL_Event *e,int mouse) {
     if(e->type==SDL_KEYDOWN) {
         SDL_Keycode s=e->key.keysym.sym;
+        if(m->page==PM_ITEMS && pm_item_key(m,s,e->key.repeat))return;
         if(m->page==PM_CLASSES && pm_class_key(m,s,e->key.repeat))return;
         int v=pm_keynum(s);
         if(v && !e->key.repeat) {
@@ -499,6 +605,10 @@ static void pm_event(PauseMenu *m,const SDL_Event *e,int mouse) {
         case SDLK_e:case SDLK_PAGEDOWN:pm_nav(m,0x10);break;
         case SDLK_HOME:case SDLK_END:
             if(m->page==PM_REP)pm_scroll(m,s==SDLK_HOME?0:BOOK_END);
+            else if(m->page==PM_HOME) {
+                m->hover=-1;m->wheel_steps=(ScrollInput){0};
+                pm_home_select(m,s==SDLK_HOME?PM_SOUNDS-1:PM_QUIT-1);
+            }
             break;
         case SDLK_r:
             if(!e->key.repeat && (m->page==PM_CLASSES || m->page==PM_REP || m->page==PM_SOUNDS))
@@ -514,20 +624,29 @@ static void pm_event(PauseMenu *m,const SDL_Event *e,int mouse) {
     if(e->type==SDL_MOUSEBUTTONUP || e->type==SDL_WINDOWEVENT) m->drag=0;
     if(!mouse)return;
     if(e->type==SDL_MOUSEWHEEL) {
-        if((m->page==PM_REP && !m->pos) || m->page==PM_CLASSES) {
+        if((m->page==PM_REP && !m->pos) || m->page==PM_CLASSES || m->page==PM_ITEMS) {
             float units=scroll_vertical(&e->wheel);
             if(!units)return;
+            if(m->page==PM_ITEMS && m->items.places && m->items.over_card) {
+                m->items.place_wheel-=units;
+                int lines=(int)m->items.place_wheel;
+                m->items.place_wheel-=lines;
+                if(lines)pm_location_scroll(m,lines);
+                return;
+            }
             m->wheel-=units*(m->page==PM_REP?BOOK_STEP*2:1);
             int motion=(int)m->wheel;
             m->wheel-=motion;
             if(!motion)return;
             if(m->page==PM_REP)pm_scroll(m,m->scroll+motion);
+            else if(m->page==PM_ITEMS)pm_item_scroll(m,m->items.top+motion);
             else pm_class_list(m,m->book_top+motion,0);
             return;
         }
         int dy=scroll_ticks(&m->wheel_steps,&e->wheel,m->page==PM_SOUNDS?m->row:0);
         if(dy) {
-            if(m->page==PM_SOUNDS) pm_flip(m,dy>0?5:-5);
+            if(m->page==PM_HOME)pm_home_step(m,-dy);
+            else if(m->page==PM_SOUNDS) pm_flip(m,dy>0?5:-5);
             else pm_nav(m,dy>0?0x800:0x400);
         }
         return;
@@ -537,6 +656,13 @@ static void pm_event(PauseMenu *m,const SDL_Event *e,int mouse) {
     if(click && e->button.button!=SDL_BUTTON_LEFT)return;
     if(!click && e->type!=SDL_MOUSEMOTION)return;
     int x=click?e->button.x:e->motion.x,y=click?e->button.y:e->motion.y;
+    if(m->page==PM_HOME) {
+        // A stationary pointer must not undo a wheel or D-pad movement.
+        // An explicit click always uses the choice under the sword.
+        if(!click && m->home_pointer && m->home_mouse.x==x && m->home_mouse.y==y)return;
+        m->home_mouse=(SDL_Point){x,y};m->home_pointer=1;
+    }
+    pm_item_pointer(m,x,y);
     if(m->days.active && !m->drag) {
         int hot=x>=DAY_X && x<DAY_X+DAY_W && y>=DAY_Y && y<DAY_Y+DAY_H;
         if(hot!=m->days.hot) {m->days.hot=hot;m->days.dirty=1;}
@@ -549,10 +675,23 @@ static void pm_event(PauseMenu *m,const SDL_Event *e,int mouse) {
     SDL_Point p=pm_local_point(m,x,y);
     int h=-1;
     for(int i=0;i<m->hits;i++) if(SDL_PointInRect(&p,&m->hit[i].rect)) h=m->hit[i].action;
+    if(m->page==PM_ITEMS && m->items.places && ((click && h==PM_PLACES_RAIL) || m->drag==4)) {
+        int max=m->items.place_max;
+        if(max<=0)return;
+        if(click) {
+            int d=p.y-PLACES_RAIL_Y-m->items.place_top*PLACES_TRAVEL/max;
+            m->grab=d>=0 && d<34?d:17;m->drag=4;
+        }
+        int v=pm_bound(p.y-PLACES_RAIL_Y-m->grab,0,PLACES_TRAVEL);
+        pm_location_scroll(m,(v*max+PLACES_TRAVEL/2)/PLACES_TRAVEL-m->items.place_top);
+        return;
+    }
     if((click && h==PM_RAIL) || m->drag==3) {
         int article=m->page==PM_REP;
-        int range=article?BOOK_END:116;
-        int pos=article?m->scroll:m->book_top-1;
+        int items=m->page==PM_ITEMS;
+        int range=article?BOOK_END:items?item_range(&m->items):116;
+        if(!range)return;
+        int pos=article?m->scroll:items?m->items.top:m->book_top-1;
         int top=article?68:69,travel=article?230:236;
         if(click) {
             int d=p.y-top-pos*travel/range;
@@ -561,12 +700,19 @@ static void pm_event(PauseMenu *m,const SDL_Event *e,int mouse) {
         }
         int value=(pm_bound(p.y-top-m->grab,0,travel)*range+travel/2)/travel;
         if(article)pm_scroll(m,value);
+        else if(items)pm_item_scroll(m,value);
         else pm_class_list(m,value+1,0);
         return;
     }
     if(m->book_focus && h>=0 && h<9){m->book_focus=0;m->dirty=1;}
+    if(m->page==PM_ITEMS && m->items.focus>=0 && h>=0 && h<ITEM_ROWS){m->items.focus=-1;m->dirty=1;}
     if(h!=m->hover){m->dirty=1;m->hover=h;}
-    if(h>=0 && h<pm_rows(m) && m->page!=PM_CLASSES) m->row=h;
+    if(h>=0 && h<pm_rows(m) && m->page!=PM_CLASSES && m->page!=PM_ITEMS) {
+        if(m->page==PM_HOME && m->row!=h) {
+            m->wheel_steps=(ScrollInput){0};
+            pm_home_select(m,h);
+        } else m->row=h;
+    }
     // The bars cover their parent rows. A wheel event that follows a
     // direct move onto a bar needs to adjust that bar, even before a click.
     if(h>=PM_SLIDER && h<PM_SLIDER+2) {
@@ -598,20 +744,52 @@ static void pm_button(PauseMenu *m,GuideCanvas *c,int a,int x,int y,int w,int h,
     pm_label(c,x+w/2,y,s,font,w-12,1,hot?PM_IVORY:PM_PAPER);
     pm_zone(m,a,x,y-h/2,w,h);
 }
+static void pm_home_paint(PauseMenu *m,GuideCanvas *c,const char *const *labels) {
+    const int cx=PM_HOME_W/2;
+    const int span=gd_measure(labels[PM_HOME],23)/2+18;
+    gd_border(c,PM_HOME_W,PM_HOME_H);
+    gd_gem(c,cx-span,33,5);
+    gd_gem(c,cx+span,33,5);
+    pm_label(c,cx,33,labels[PM_HOME],23,2*span-20,1,PM_IVORY);
+    gd_rule(c,cx,55,200);
+    const int center[2]={121,335};
+    for(int col=0;col<2;col++) {
+        int x=center[col];
+        pm_panel(c,x-102,67,204,173,0);
+        pm_label(c,x,90,col?"Field Guide":"Game Options",18,182,1,PM_GOLD);
+        gd_rule(c,x,109,89);
+    }
+    gd_rule(c,cx,255,202);
+    for(int i=0;i<(int)SDL_arraysize(pm_cells);i++) {
+        int x=center[pm_cells[i].column],y=pm_cells[i].y;
+        int a=pm_cells[i].action,on=m->row==a;
+        if(on) {
+            pm_panel(c,x-90,y-14,180,28,1);
+            gd_gem(c,x-73,y,4);gd_gem(c,x+73,y,4);
+        } else if(y==PM_FOOT_Y)pm_panel(c,x-66,y-14,132,28,0);
+        pm_label(c,x,y-1,a==PM_RESUME?"Resume":labels[a+1],17,134,1,on?PM_IVORY:PM_PAPER);
+        pm_zone(m,a,x-96,y-15,192,31);
+    }
+}
 static void pm_header(PauseMenu *m,GuideCanvas *c,const char *s) {
     int cx=m->pw/2;
     gd_border(c,m->pw,m->ph);
+    if(m->page==PM_ITEMS)cx-=28;
     pm_label(c,cx,34,s,18,m->pw-208>160?m->pw-208:160,1,PM_IVORY);
     int span=pm_bound(gd_measure(s,18)/2+16,0,(m->pw-180)/2);
-    if(m->page==PM_HOME)span=98;
     gd_gem(c,cx-span,34,5);gd_gem(c,cx+span,34,5);
-    gd_rule(c,cx,55,cx-20);
-    if(m->page!=PM_HOME && m->page!=PM_QUIT)
+    gd_rule(c,m->pw/2,55,m->pw/2-20);
+    if(m->page!=PM_QUIT)
         pm_button(m,c,PM_BACK,m->pw-81,33,62,25,"Back",0,11);
 }
 static void pm_rail(PauseMenu *m,GuideCanvas *c,int article) {
     int x=article?461:164,top=article?68:69,travel=article?230:236;
     int pos=article?m->scroll*travel/BOOK_END:(m->book_top-1)*travel/116;
+    if(m->page==PM_ITEMS) {
+        int range=item_range(&m->items);
+        if(!range)return;
+        pos=m->items.top*travel/range;
+    }
     gd_rect(c,x-2,top,4,travel+34,0xff0a1035);
     gd_rect(c,x,top,1,travel+34,0xff53649d);
     gd_box(c,x-4,top+pos,9,34,3,PM_GOLD);
@@ -629,6 +807,7 @@ static MenuKeys pm_keys(int type) {
     if(pad.xbox)return (MenuKeys){"A","B","X","Y"};
     return (MenuKeys){"Right","Bottom","Left","Top"};
 }
+#include "item_browser.h"
 static void pm_controls(PauseMenu *m,GuideCanvas *c) {
     GuideTab tabs[1+SDL_arraysize(guide_tabs)];
     int n=pm_tabs(m,tabs);
@@ -1049,26 +1228,16 @@ static void pm_book(PauseMenu *m,GuideCanvas *c) {
     pm_label(c,244,398,s,10,432,1,PM_FAINT);
 }
 static void pm_paint(PauseMenu *m,GuideCanvas *c) {
-    static const char *const labels[]={"Game Paused","Sounds","Controls","Save State","Reputation","Classes","Speed","Quit"};
+    static const char *const labels[]={"Game Paused","Sounds","Controls","Save State","Reputation","Classes","Items","Speed","Quit"};
     m->hits=0;
     gd_prepare();
+    if(m->page==PM_HOME){pm_home_paint(m,c,labels);return;}
     if(m->page==PM_CONTROLS){pm_controls(m,c);return;}
+    if(m->page==PM_ITEMS){pm_items(m,c);return;}
     if(m->page==PM_CLASSES){pm_class_card(m,c);return;}
     if(m->page==PM_REP){pm_book(m,c);return;}
     pm_header(m,c,labels[m->page]);
-    if(m->page==PM_HOME) {
-        for(int i=0;i<7;i++) {
-            int y=121+36*i+(i==6?10:0);
-            if(i==6)gd_rule(c,144,y-24,109);
-            if(i==m->row) {
-                pm_panel(c,32,y-16,224,33,1);
-                gd_gem(c,53,y,6);gd_gem(c,235,y,6);
-            }
-            pm_label(c,144,y,labels[i+1],15,172,1,i==m->row?PM_IVORY:PM_PAPER);
-            pm_zone(m,i,24,y-17,240,35);
-        }
-        pm_button(m,c,7,76,80,136,28,"Resume",m->row==7,12);
-    } else if(m->page==PM_QUIT) {
+    if(m->page==PM_QUIT) {
         pm_label(c,212,97,"Return to your Mundane Life?",17,378,1,PM_PAPER);
         pm_button(m,c,0,56,154,138,40,"Yes",m->row==0,15);
         pm_button(m,c,1,230,154,138,40,"No",m->row==1,15);
@@ -1194,10 +1363,13 @@ static void pm_day_draw(PauseMenu *m,SDL_Renderer *ren) {
     gd_blit(&d->image,ren,DAY_X,DAY_Y,DAY_W*2,DAY_H*2);
 }
 
-static void pm_draw(PauseMenu *m,SDL_Renderer *ren,int type) {
-    static const int widths[]={288,488,488,488,488,488,488,424};
-    static const int heights[]={396,320,340,372,420,420,320,210};
+static void pm_dimensions(PauseMenu *m) {
+    static const int widths[]={PM_HOME_W,488,488,488,488,488,488,488,424};
+    static const int heights[]={PM_HOME_H,320,340,372,420,420,420,320,210};
     m->pw=widths[m->page];m->ph=heights[m->page];
+}
+static void pm_draw(PauseMenu *m,SDL_Renderer *ren,int type) {
+    pm_dimensions(m);
     int w=m->pw+4,h=m->ph+4;
     SDL_Rect dest=pm_layout(m);
     int status=gd_size(&m->menu,ren,2*dest.w,2*dest.h);

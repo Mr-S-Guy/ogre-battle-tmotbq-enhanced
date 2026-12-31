@@ -1,10 +1,11 @@
-# Ogre Battle HD49
+# Ogre Battle HD50d · v1.1.0-public.1
 
-HD49 is an unofficial update for rue9x/ogre-battle-native v1.0.2.
-These releases run the game through the portable CPU interpreter with the
-HD48 changes and the HD49 setup and reliability updates. The distributable
-build uses `OGRE_RECOMP=OFF`. No game image, converted game data, save,
-music or ROM-generated source is included.
+HD50d is an unofficial update for rue9x/ogre-battle-native v1.0.2.
+It keeps the earlier widescreen, setup and reliability improvements and
+adds a two-column pause menu with an Items guide. The Windows and Linux
+player packages use the portable interpreter with `OGRE_PLAYER=ON` and
+`OGRE_RECOMP=OFF`. No game image, converted game data, save, music or
+ROM-generated source is included.
 
 ## 1. What you need
 
@@ -21,8 +22,9 @@ Build on Mac.command in the source package.
 ## 2. Install
 
 Extract the entire archive to a folder you can write to. On Windows
-open `ogre-hd49.exe`. On Linux run `./start.sh`. If you built the source
-directly, open the resulting `ogre` program. Missing data opens setup.
+open `ogre-hd50d.exe`. On Linux run `./ogre-hd50d` from the extracted
+folder. The default development build produces `ogre` instead.
+Missing data opens setup.
 Drop the game file into the window. On Windows, you can also click the
 drop area to browse. Use Ctrl+V to paste a path, or Command+V on Mac.
 After setup verifies the game, select **Play**.
@@ -46,10 +48,13 @@ as mods. Editing base game bytes will trigger the integrity check.
 - `--reset-settings` writes default HD preferences and starts the game.
   It leaves the separate `ogre.ini` font setting in place.
 - `--verify-install` tests the original installed game and save folder.
-- `--user DIR` selects a separate profile. Close other sessions before
-  sharing a folder. Older releases do not observe the HD49 lock.
-- `--data DIR` selects the install root containing the data directory.
-- `--no-mods` skips mods. `--check-mods` checks them without playing.
+- `--enable-mods` enables trusted local mods and controller mappings in
+  the player package. Both are off by default. `--no-mods` skips them.
+- `--hd-font` and `--no-hd-font` select the font for one launch.
+
+For separate player profiles, extract each copy to its own folder.
+Development builds also accept `--user DIR` for the profile, `--data DIR`
+for the install root and `--check-mods` for validation without playing.
 
 ## 4. Saves
 
@@ -60,7 +65,7 @@ as mods. Editing base game bytes will trigger the integrity check.
 | Save states (F5 / F7) | `user/ogre.state` plus the four earlier files ending in .1 to .4 |
 | Screenshots (F12) | `user/` |
 
-HD49 keeps the most recent five distinct valid campaign snapshots in
+HD50d keeps the most recent five distinct valid campaign snapshots in
 `user/backups`. Each numbered group contains the in-game slots and their
 matching name and mod files when present. F5/F7 state history remains
 separate. To roll back, close the game, rename the existing user folder
@@ -73,19 +78,26 @@ Nothing is sent automatically. See the release README before sharing.
 
 ## 5. Mods
 
-A mod is a directory in `mods/` with a `mod.ini`. To try one, copy it from `examples/mods/`:
+A mod is a directory in `mods/` containing a `mod.ini` file.
+The player packages omit the development examples. Use a separate
+installation to test trusted mods, and start the player with
+`--enable-mods`. Back up the entire `user` folder first. A campaign
+that depends on mods should be opened with its original mods enabled.
+
+For a development build, run from the `source/` directory.
 
 ```sh
-cp -r examples/mods/hardy-fighters mods/
-./ogre              # prints "mod: ... applied"
+mkdir -p build/mods
+cp -r examples/mods/hardy-fighters build/mods/
+./build/ogre --check-mods
 ```
 
-Set `enabled = false` in a mod's `mod.ini`, or delete its directory, to turn it off. `./ogre --no-mods`
-skips all mods for one run. `./ogre --check-mods` applies the mods without starting the game and lists
-what each mod changes, which mods overlap (the later one wins) and any error with file and line. Mods are applied on every start and never change `data/base/`.
-Details: [MODDING.md](MODDING.md).
+The check lists changes, conflicts and errors without starting the game.
+See [MODDING.md](MODDING.md) for details.
 
 ## 6. Controls
+
+See [Desktop controls](../packaging/hd49/Controls.txt) for platform shortcuts.
 
 | SNES | Keyboard | Gamepad (by position) |
 |---|---|---|
@@ -122,16 +134,34 @@ tabletop edges. The scenery beyond the playable battlefield follows
 the local terrain and fades into the distance. Order limits stay the
 same. Floating islands keep their open sky.
 
-### HD49 pause menu
+### HD50d pause menu
 
 Press **Esc** to open the menu. Press it again to go back one level.
 At the root, Esc closes the menu. The title music loops while the menu
 is open. Closing it during either automatic demo returns to the title.
-Full Pause and
-the battlefield time switch retain their previous settings. Tap **View**
+Full Pause and the battlefield time switch retain their previous settings. Tap **View**
 or **Back** on Xbox, **Share**, **Create** or **Select** on PlayStation,
 or **−** on Switch Pro for the same menu. Tap the button by itself,
 including while renaming a character. This controller button closes the menu from any level.
+
+**Game Options** contains Sounds, Controls, Save State and Speed.
+**Field Guide** contains Reputation, Classes and Items. Scroll with the
+wheel, Up/Down, W/S, the D-pad or the left stick. Down from Speed selects
+Reputation. After Items come Resume and Quit, then Sounds again.
+Switch sides with Left/Right, A/D, Q/E, Page Up/Page Down or the shoulder
+buttons. Each column remembers its last choice while the menu stays open.
+Click a row directly, or confirm with Enter, X on the keyboard or the
+controller's confirm button. Finish moving before confirming a save,
+load or exit. Pressing both save and load shortcuts on the controller
+at once cancels both.
+
+**Items** is a read-only reference. Click an item or use Up/Down and Enter.
+On a controller, moving the selection opens the card. Left/Right changes
+the category. R or the top face button cycles the sort order.
+Select **Locations (Spoiler)**, press L or use controller confirm to show
+or hide item sources and shops. Scroll the revealed panel with the wheel
+over it, Q/E or the shoulders. Back hides locations first. Every visit
+to Items starts with locations hidden.
 
 During an active stage, click **Map Days Until Rep Loss** at the top left
 of the pause menu to reveal or hide the tracker. The numbers start hidden.
@@ -153,8 +183,7 @@ button listed above, then release the trigger. The game sends Select
 once when play resumes. The right column of the guide shows its use
 on the current screen.
 
-Use the arrows or WASD to move through the pause menu. Left click, Enter
-or X confirms. Esc, right click, Z or Backspace goes back. Controls opens
+Esc, right click, Z or Backspace goes back one level. Controls opens
 on the current scene. Choose a tab, use Q/E, Page Up/Down, shoulder
 buttons, arrows or the wheel to change topics. Press 1–4 during play
 to change the active speed. On the Speed page they change the selected row.
@@ -176,8 +205,9 @@ The first launch reads the four audio and speed settings from
 Music, sound effects, map speed, combat speed, F11 fullscreen, F8
 widescreen, the manual F6 mouse lock, window dimensions and maximize
 state carry across launches. Automatic controller unlock lasts only
-while using the controller. Pass `--scale N` to override the normal
-window size for one launch. The HD font still uses `user/ogre.ini`.
+while using the controller. The development build also accepts `--scale N`
+for a one-time size override. Interactive play uses the HD font by default.
+Set `hd_font = 0` in `user/ogre.ini` to use the original font.
 
 Scroll through Reputation or Classes with Up/Down, the wheel or the
 scrollbar. Q/E and the shoulders move four rows. In Reputation, confirm
@@ -230,7 +260,9 @@ Hold Space on the battlefield to see the WASD camera controls.
 
 | Device | Guide | Fullscreen | Widescreen |
 |---|---|---|---|
-| Keyboard and mouse | Hold Space | F11 | F8 |
+| Windows | Hold Space | F11 | F8 |
+| Linux | Hold Space | F11 or Alt+Enter | F8 |
+| macOS | Hold Space | Control+Command+F | Command+8 |
 | Xbox | Hold LT | LT + Menu | LT + Y |
 | PlayStation | Hold L2 | L2 + Options | L2 + Triangle |
 | Switch Pro | Hold ZL | ZL + Plus | ZL + X |
@@ -361,11 +393,17 @@ Gamepad input unlocks the mouse and hides the sword. Moving, clicking or
 scrolling inside the focused game restores mouse control. F6 keeps the
 mouse free until toggled again. F8 toggles widescreen.
 
-Up to 4 pads can be connected at once, all controlling player 1, and they can be
-plugged in or out while the game runs. For an unusual pad, put a `gamecontrollerdb.txt` next to
-the executable.
+Up to four pads can control player 1. You can connect or disconnect
+them during play. To use a trusted custom controller mapping, place
+`gamecontrollerdb.txt` beside the executable. In the player package this
+requires `--enable-mods`, which also enables local mods.
 
 ## Building the package yourself
+
+For the HD50d release configuration and installer, follow
+[BUILD.txt](../../BUILD.txt). The remaining sections describe the
+upstream development build and its optional packaging tools. Run those
+commands from the `source/` directory.
 
 Needs CMake 3.16+, Python 3, a C compiler and SDL2 development files. Use the default (interpreter)
 build: `-DOGRE_RECOMP=ON` builds contain code made from your ROM and are refused by the packager.

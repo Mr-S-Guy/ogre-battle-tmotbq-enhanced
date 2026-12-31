@@ -1,6 +1,6 @@
 # Reporting security concerns
 
-This project is testing HD49b on Windows and Linux x64. The macOS target is experimental. The published Windows builds are unsigned.
+The current public test release is HD50d (v1.1.0-public.1) for Windows and Linux x64. The macOS target is experimental. The published Windows builds are unsigned.
 
 For a suspected security vulnerability, open this repository’s **Security** tab and choose **Report a vulnerability**. If the button is missing, use a public issue only to request that private reporting be enabled. Keep technical details private.
 

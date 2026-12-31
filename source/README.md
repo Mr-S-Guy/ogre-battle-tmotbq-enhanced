@@ -1,20 +1,26 @@
-# Ogre Battle HD49
+# Ogre Battle HD50d · v1.1.0-public.1
 
 **Human design and AI-driven implementation**
 
-The ideas for the HD49b improvements to this emulator came from the human project lead, who defined how the features should work and playtested the Windows build. AI tools, including ChatGPT and Codex, drove the implementation. They wrote and debugged code, developed automated tests and prepared documentation.
+The ideas for the HD50d improvements to this emulator came from the human project lead, who defined how the features should work and playtested the Windows build. AI tools, including ChatGPT and Codex, drove the implementation. They wrote and debugged code, developed automated tests and prepared documentation.
 
-HD49 is an unofficial update for rue9x/ogre-battle-native v1.0.2.
-These releases run the game through the portable CPU interpreter with the
-HD48 changes and the HD49 setup and reliability updates. The distributable
-build uses `OGRE_RECOMP=OFF`. No game image, converted game data, save,
-music or ROM-generated source is included.
+HD50d is an unofficial update for rue9x/ogre-battle-native v1.0.2.
+It keeps the earlier widescreen, setup and reliability improvements and
+adds a two-column pause menu with an Items guide. The Windows and Linux
+player packages use the portable interpreter with `OGRE_PLAYER=ON` and
+`OGRE_RECOMP=OFF`. No game image, converted game data, save, music or
+ROM-generated source is included.
 
 Read [Getting started](docs/GETTING_STARTED.md) for setup, saves, controls
 and troubleshooting. You will need your own unmodified USA SNES game file.
 This project is unaffiliated with the original publisher.
 
 ## Building
+
+For the downloadable player configuration, follow [BUILD.txt](../BUILD.txt)
+from the repository root. The commands below run from `source/` and build
+the development programs. The player packages omit development switches
+such as `--data`, `--user`, `--dest` and `--headless`.
 
 Requirements: CMake >= 3.16, Python 3, a C11 compiler, and SDL2 development files. No ROM is
 needed to build.
@@ -68,7 +74,7 @@ Run `ogre-install.exe` (it opens a window: drop your ROM onto it, or drag the RO
 
 ## Controls
 
-HD49a uses a shared desktop shortcut table for the startup hint, the
+HD50d uses a shared desktop shortcut table for the startup hint, the
 Space guide, the pause menu and the naming editor. See
 [Desktop controls](packaging/hd49/Controls.txt) for the keyboard,
 trackpad and gamepad reference. The Mac build remains experimental.
@@ -112,16 +118,34 @@ tabletop edges. The scenery beyond the playable battlefield follows
 the local terrain and fades into the distance. Order limits stay the
 same. Floating islands keep their open sky.
 
-### HD49 pause menu
+### HD50d pause menu
 
 Press **Esc** to open the menu. Press it again to go back one level.
 At the root, Esc closes the menu. The title music loops while the menu
 is open. Closing it during either automatic demo returns to the title.
-Full Pause and
-the battlefield time switch retain their previous settings. Tap **View**
+Full Pause and the battlefield time switch retain their previous settings. Tap **View**
 or **Back** on Xbox, **Share**, **Create** or **Select** on PlayStation,
 or **−** on Switch Pro for the same menu. Tap the button by itself,
 including while renaming a character. This controller button closes the menu from any level.
+
+**Game Options** contains Sounds, Controls, Save State and Speed.
+**Field Guide** contains Reputation, Classes and Items. Scroll with the
+wheel, Up/Down, W/S, the D-pad or the left stick. Down from Speed selects
+Reputation. After Items come Resume and Quit, then Sounds again.
+Switch sides with Left/Right, A/D, Q/E, Page Up/Page Down or the shoulder
+buttons. Each column remembers its last choice while the menu stays open.
+Click a row directly, or confirm with Enter, X on the keyboard or the
+controller's confirm button. Finish moving before confirming a save,
+load or exit. Pressing both save and load shortcuts on the controller
+at once cancels both.
+
+**Items** is a read-only reference. Click an item or use Up/Down and Enter.
+On a controller, moving the selection opens the card. Left/Right changes
+the category. R or the top face button cycles the sort order.
+Select **Locations (Spoiler)**, press L or use controller confirm to show
+or hide item sources and shops. Scroll the revealed panel with the wheel
+over it, Q/E or the shoulders. Back hides locations first. Every visit
+to Items starts with locations hidden.
 
 During an active stage, click **Map Days Until Rep Loss** at the top left
 of the pause menu to reveal or hide the tracker. The numbers start hidden.
@@ -143,8 +167,7 @@ button listed above, then release the trigger. The game sends Select
 once when play resumes. The right column of the guide shows its use
 on the current screen.
 
-Use the arrows or WASD to move through the pause menu. Left click, Enter
-or X confirms. Esc, right click, Z or Backspace goes back. Controls opens
+Esc, right click, Z or Backspace goes back one level. Controls opens
 on the current scene. Choose a tab, use Q/E, Page Up/Down, shoulder
 buttons, arrows or the wheel to change topics. Press 1–4 during play
 to change the active speed. On the Speed page they change the selected row.
@@ -166,8 +189,9 @@ The first launch reads the four audio and speed settings from
 Music, sound effects, map speed, combat speed, F11 fullscreen, F8
 widescreen, the manual F6 mouse lock, window dimensions and maximize
 state carry across launches. Automatic controller unlock lasts only
-while using the controller. Pass `--scale N` to override the normal
-window size for one launch. The HD font still uses `user/ogre.ini`.
+while using the controller. The development build also accepts `--scale N`
+for a one-time size override. Interactive play uses the HD font by default.
+Set `hd_font = 0` in `user/ogre.ini` to use the original font.
 
 Scroll through Reputation or Classes with Up/Down, the wheel or the
 scrollbar. Q/E and the shoulders move four rows. In Reputation, confirm
@@ -353,9 +377,10 @@ Gamepad input unlocks the mouse and hides the sword. Moving, clicking or
 scrolling inside the focused game restores mouse control. F6 keeps the
 mouse free until toggled again. F8 toggles widescreen.
 
-Up to 4 pads can be connected at once, all controlling player 1, and they can be
-plugged in or out while the game runs. For an unusual pad, put a `gamecontrollerdb.txt` next to
-the executable.
+Up to four pads can control player 1. You can connect or disconnect
+them during play. To use a trusted custom controller mapping, place
+`gamecontrollerdb.txt` beside the executable. In the player package this
+requires `--enable-mods`, which also enables local mods.
 
 ### Mouse
 
@@ -429,15 +454,18 @@ keyboard or pad. Per-screen coverage and gaps: [docs/UI.md](docs/UI.md).
 
 ### HD font (optional)
 
-`ogre --hd-font` draws the game's own text (numbers, names, command and window labels: the letters, digits and punctuation `! " % & + , - . / : = ?` of the
-system font) with a smooth, higher-resolution font at the window's output scale. It is off by default and the original look
-stays unchanged. To keep it on, put `hd_font = 1` in `user/ogre.ini` (`--no-hd-font` overrides it). Game state and
-per-frame state hashes are the same with it on or off; only the picture on screen (and screenshots, F12 and `--shot`, which
-are then `256*scale` wide, `--scale N`) changes. Not covered yet: the small pre-drawn labels (`Lv:`, `Str.`, `Hp.`), text on
-sprites, the story text and menu frames. Font: DejaVu Sans Bold ([licence](third_party/fonts/DejaVu-LICENSE.txt));
+The HD font draws the game's own text (numbers, names, command and window labels: the letters, digits and punctuation `! " % & + , - . / : = ?` of the
+system font) with a smooth, higher-resolution font at the window's output scale.
+Interactive sessions default to HD and headless sessions default to the
+original font. Set `hd_font = 1` or `hd_font = 0` in `user/ogre.ini` to
+change the preference. Use `--hd-font` or `--no-hd-font` for a single run.
+This affects rendering and screenshots. Game state and frame hashes stay the same.
+Small pre-drawn labels (`Lv:`, `Str.`, `Hp.`), sprite text, story text and menu
+frames keep their original appearance. The font is DejaVu Sans Bold
+([licence](third_party/fonts/DejaVu-LICENSE.txt)).
 `tools/gen_hdfont.py` made `src/platform/hdfont_data.c` from it. Details: [docs/GRAPHICS.md](docs/GRAPHICS.md) section 3.14.
 
-In-game saves go to `user/ogre.srm` (`--user DIR` to change). This is the same format as emulator
+In-game saves go to `user/ogre.srm` (development builds accept `--user DIR`). This is the same format as emulator
 `.srm` files, so existing saves can be copied in. F5/F7 states use `user/ogre.state`, and F12
 screenshots are written to `user/` too.
 
@@ -472,6 +500,9 @@ the blocks listed below are compiled to native code instead.
   - `src/core/snes.c`: LoROM memory map, I/O registers, multiply/divide, joypads, H/V IRQ timing.
 
 ## Verification
+
+These are upstream development checks. For the HD50d menu and input
+regression tests, follow [BUILD.txt](../BUILD.txt).
 
 - **CPU semantics:** `tools/cputest.c` runs the generated interpreter against the public
   SingleStepTests 65816 vectors (native mode, all 256 opcodes): 76,207 / 76,207 pass.

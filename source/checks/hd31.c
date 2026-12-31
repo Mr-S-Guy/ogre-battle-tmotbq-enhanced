@@ -177,7 +177,7 @@ static void settings(void) {
         SDL_SetWindowSize(window,800,480);
         key(SDLK_ESCAPE);key(SDLK_RETURN);
         key(SDLK_LEFT);key(SDLK_DOWN);key(SDLK_RIGHT);key(SDLK_z);
-        for(int i=0;i<5;i++)key(SDLK_DOWN);
+        for(int i=0;i<3;i++)key(SDLK_DOWN); // Sounds to Speed
         key(SDLK_RETURN);key(SDLK_2);key(SDLK_DOWN);key(SDLK_3);
         key(SDLK_ESCAPE);key(SDLK_ESCAPE);
     } else if (mode==10 && steps==4) {

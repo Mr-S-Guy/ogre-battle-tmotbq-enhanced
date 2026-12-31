@@ -10,7 +10,7 @@ body:
     id: system
     attributes:
       label: Build, system and input device
-      placeholder: HD49b, Linux x64, Switch Pro controller
+      placeholder: HD50d, Linux x64, Switch Pro controller
     validations:
       required: true
   - type: textarea

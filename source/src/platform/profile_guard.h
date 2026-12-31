@@ -193,7 +193,10 @@ static int previously_interrupted(const char *path) {
     FILE *f=fopen(path,"rb");
     if(!f)return 0;
     char head[48]={0},end[32]={0};
-    int ours=fgets(head,sizeof head,f) && !strncmp(head,"Ogre Battle HD49",sizeof "Ogre Battle HD49"-1);
+    // Both versions can use an existing profile. Recognize interrupted sessions from either.
+    int ours=fgets(head,sizeof head,f) &&
+        (!strncmp(head,"Ogre Battle HD49",sizeof "Ogre Battle HD49"-1) ||
+         !strncmp(head,"Ogre Battle HD50",sizeof "Ogre Battle HD50"-1));
     if(!fseek(f,-(long)(sizeof end-1),SEEK_END))
         end[fread(end,1,sizeof end-1,f)]=0;
     fclose(f);
@@ -260,7 +263,7 @@ void hd49_log_start(int safe,int reset,int first,int mods) {
     time_t now=time(NULL);struct tm *utc=gmtime(&now);char when[40]="unknown";
     if(utc)strftime(when,sizeof when,"%Y-%m-%d %H:%M:%S UTC",utc);
     char head[300];int n=snprintf(head,sizeof head,
-        "Ogre Battle HD49b / 1.0.2\n%s\nplatform=%s bits=%u SDL=%u.%u.%u\nsafe=%d reset=%d first=%d mods_enabled=%d\n",
+        "Ogre Battle HD50d / 1.0.2\n%s\nplatform=%s bits=%u SDL=%u.%u.%u\nsafe=%d reset=%d first=%d mods_enabled=%d\n",
         when,SDL_GetPlatform(),(unsigned)(sizeof(void*)*8),runtime.major,runtime.minor,runtime.patch,safe,reset,first,mods);
     if(n>0 && (size_t)n<sizeof head)log_write(fd,head,(unsigned)n);
     if(interrupted)hd49_note("Last session ended unexpectedly. See hd-crash.log.");

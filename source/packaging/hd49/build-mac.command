@@ -12,18 +12,18 @@ for tool in cmake python3 cc; do
   fi
 done
 if [ ! -e source/CMakeLists.txt ]; then
-  echo "Keep this script next to the HD49 source directory.";exit 1
+  echo "Keep this script next to the HD50d source directory.";exit 1
 fi
 if command -v brew >/dev/null 2>&1 && sdl=$(brew --prefix sdl2 2>/dev/null); then
   export CMAKE_PREFIX_PATH="$sdl${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
 fi
 cmake -S source -B build-mac -DCMAKE_BUILD_TYPE=Release -DOGRE_RECOMP=OFF -DOGRE_PLAYER=ON
 cmake --build build-mac --config Release --target ogre ogre-install -j 2
-out=OgreBattle-HD49b
+out=OgreBattle-HD50d
 if [ -e "$out" ] || [ -L "$out" ]; then
   echo "Move the previous output folder before building again."
   exit 1
 fi
 mkdir -m 700 "$out"
 cmake --install build-mac --config Release --prefix "$PWD/$out" --strip
-echo "Build complete. Run ./OgreBattle-HD49b/ogre-hd49 to start setup."
+echo "Build complete. Run ./OgreBattle-HD50d/ogre-hd50d to start setup."

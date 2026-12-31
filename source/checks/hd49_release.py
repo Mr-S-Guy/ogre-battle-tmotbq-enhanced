@@ -45,7 +45,7 @@ def shot(prefix,args=(),drop=None):
  assert (root/(prefix+('-error.png' if drop or args else '-idle.png'))).exists(),out
 with tempfile.TemporaryDirectory() as t:
  root=Path(t);base=root/'game & installation ñ';base.mkdir()
- exe=base/'ogre-hd49';setup=base/'ogre-install'
+ exe=base/'ogre-hd50d';setup=base/'ogre-install'
  shutil.copy2(program,exe);shutil.copy2(installer,setup)
  prof=base/'user';log=prof/'hd-session.log';crash=prof/'hd-crash.log'
  wrong=root/'bad -" file.SmC';wrong.write_bytes(b'not a game')

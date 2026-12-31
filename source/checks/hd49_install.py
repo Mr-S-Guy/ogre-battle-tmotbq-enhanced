@@ -37,7 +37,7 @@ def verify_play(*args,hook=None):
     for _ in range(300):
         if marker.is_file() and marker.read_text().strip()==str(target): break
         time.sleep(.01)
-    else:raise AssertionError('Play failed to launch the packaged HD49 game in the right folder')
+    else:raise AssertionError('Play failed to launch the packaged HD50d game in the right folder')
 
 with tempfile.TemporaryDirectory(prefix="hd49-setup-") as temp:
     root=Path(temp)
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix="hd49-setup-") as temp:
     exe=target/'ogre-install'
     shutil.copy2(program,exe)
     marker=target/'play-target'
-    game=target/'ogre-hd49'
+    game=target/'ogre-hd50d'
     game.write_text('#!/bin/sh\n[ "$1" = "--data" ] || exit 2\nprintf "%s\\n" "$2" > "$2/play-target"\n')
     game.chmod(0o700)
     (target/'ogre').write_text('This older executable must not be started.')
@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory(prefix="hd49-setup-") as temp:
     assert b'Already built' in run('--prepare')
     orig=digest(base)
     assert len(orig)>100
-    print('PASS GUI simulated drop, idle/progress/success screens, verified data, preferred HD49 Play target, spaces and Unicode, different working directory.')
+    print('PASS GUI simulated drop, idle/progress/success screens, verified data, preferred HD50d Play target, spaces and Unicode, different working directory.')
     verify_play('--setup')
     (user/'ogre.srm').write_bytes(b'Keep existing saves')
     (user/'ogre.state').write_bytes(b'Keep states')

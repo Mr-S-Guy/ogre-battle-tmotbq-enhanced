@@ -9,10 +9,10 @@ problem(){
     fi
     exit 1
 }
-[ -x ./ogre-hd49 ] && [ -x ./ogre-install ] || problem "Extract the entire HD49 archive to a writable folder. Check that ogre-hd49 and ogre-install are executable."
+[ -x ./ogre-hd50d ] && [ -x ./ogre-install ] || problem "Extract the entire HD50d archive to a writable folder. Check that ogre-hd50d and ogre-install are executable."
 if command -v ldd >/dev/null 2>&1; then
-    if LC_ALL=C ldd ./ogre-hd49 ./ogre-install 2>&1 | grep -Fq 'not found'; then
-        problem "A system library is missing. Install the SDL2 runtime and check ldd ./ogre-hd49 in this folder. On older systems use the source build."
+    if LC_ALL=C ldd ./ogre-hd50d ./ogre-install 2>&1 | grep -Fq 'not found'; then
+        problem "A system library is missing. Install the SDL2 runtime and check ldd ./ogre-hd50d in this folder. On older systems use the source build."
     fi
 fi
-exec ./ogre-hd49 "$@"
+exec ./ogre-hd50d "$@"

@@ -251,7 +251,7 @@ static void draw(Gui *g) {
     rect(g, 0, 0, W, 63, g->c_panel);
     rect(g, 0, 62, W, 2, g->c_accent);
     text(g, 24, 20, 3, g->c_text, "OGRE BATTLE");
-    text(g, 456, 24, 2, g->c_accent, "HD49B  SETUP");
+    text(g, 456, 24, 2, g->c_accent, "HD50D  SETUP");
     rect(g, 24, 82, W-48, 168, g->c_panel);
     if (g->state == ST_IDLE || g->state == ST_ERROR) {
         dashed_box(g, DROP_BOX, g->state == ST_ERROR ? g->c_bad : g->c_accent);
@@ -403,7 +403,7 @@ static int in_rect(SDL_Rect r, int x, int y) { return x >= r.x && x < r.x + r.w 
 static int launch_game(Gui *g) {
     char exe_dir[1100], game[1200];
     if (fs_exe_dir(exe_dir, sizeof exe_dir)) {
-        fail(g, "Cannot find the game folder.", "Start ogre-hd49 directly from the extracted game folder.");
+        fail(g, "Cannot find the game folder.", "Start ogre-hd50d directly from the extracted game folder.");
         return -1;
     }
 #ifdef _WIN32
@@ -411,12 +411,12 @@ static int launch_game(Gui *g) {
 #else
     const char *suffix = "";
 #endif
-    snprintf(game, sizeof game, "%s/ogre-hd49%s", exe_dir, suffix);
+    snprintf(game, sizeof game, "%s/ogre-hd50d%s", exe_dir, suffix);
 #ifndef OGRE_PLAYER
     if (!fs_exists(game)) snprintf(game, sizeof game, "%s/ogre%s", exe_dir, suffix);
 #endif
     if (!player_sibling(game) || !installer_file(game)) {
-        fail(g, "Game program missing.", "Extract the whole HD49 package. Keep ogre-hd49 and ogre-install together.");
+        fail(g, "Game program missing.", "Extract the whole HD50d package. Keep ogre-hd50d and ogre-install together.");
         return -1;
     }
 #ifdef _WIN32
@@ -455,7 +455,7 @@ static int launch_game(Gui *g) {
 #endif
     if (!posix_spawn(&pid,game,NULL,NULL,av,envp)) return 0;
 #endif
-    fail(g, "Cannot start the game.", "Game data is installed. Check the executable permissions and start ogre-hd49 directly.");
+    fail(g, "Cannot start the game.", "Game data is installed. Check the executable permissions and start ogre-hd50d directly.");
     return -1;
 }
 
@@ -528,7 +528,7 @@ int gui_run(const char *selected) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) return GUI_NO_DISPLAY;
     Gui g;
     memset(&g, 0, sizeof g);
-    g.win = SDL_CreateWindow("Ogre Battle HD49b Setup", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, W, H, 0);
+    g.win = SDL_CreateWindow("Ogre Battle HD50d Setup", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, W, H, 0);
     g.surf = g.win ? SDL_GetWindowSurface(g.win) : NULL;
     if (!g.surf) {
         if (g.win) SDL_DestroyWindow(g.win);
@@ -553,7 +553,7 @@ int gui_run(const char *selected) {
     if (td && *td) bad_path = snprintf(g.dest, sizeof g.dest, "%s", td) > INSTALL_MAX_DEST;
     else bad_path = fs_exe_dir(g.dest, sizeof g.dest) != 0 || strlen(g.dest)>INSTALL_MAX_DEST;
     if (bad_path) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Ogre Battle HD49b Setup",
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Ogre Battle HD50d Setup",
             "The game folder path is too long or unavailable. Move the package to a shorter writable path and open setup again.", g.win);
         SDL_DestroyWindow(g.win);
         SDL_Quit();

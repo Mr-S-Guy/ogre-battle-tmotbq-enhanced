@@ -298,7 +298,7 @@ static void next_command(void) {
     if(step==111) {
         assert(!menu);memcpy(memory,g_wram,sizeof memory);
         menu=1;menus++;key(SDLK_ESCAPE);
-        int down=3+((cycle+cycle/2)&1); // Reputation or Classes
+        int down=4+((cycle+cycle/2)&1); // Reputation or Classes
         for(int i=0;i<down;i++)key(SDLK_DOWN);
         key(SDLK_RETURN);
     }

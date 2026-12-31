@@ -246,15 +246,15 @@ static void check_menu(SDL_Renderer *r) {
     case 8: capture(r,"pad");BUTTON(DPAD_RIGHT,0);break;
     case 9: key(SDLK_z);key(SDLK_DOWN);key(SDLK_RETURN);break;
     case 10: key(SDLK_RETURN);break;
-    case 11: capture(r,"history");key(SDLK_z);key(SDLK_DOWN);key(SDLK_RETURN);break;
+    case 11: capture(r,"history");key(SDLK_z);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);break;
     case 12: capture(r,"rep");key(SDLK_RIGHT);break;
     case 13: capture(r,"town");for(int i=0;i<4;i++)key(SDLK_RIGHT);break;
     case 14: capture(r,"ali");key(SDLK_z);key(SDLK_DOWN);key(SDLK_RETURN);break;
     case 15: capture(r,"class");key(SDLK_RETURN);key(SDLK_RETURN);break;
     case 16: capture(r,"knight");key(SDLK_DOWN);break;
-    case 17: capture(r,"paladin");key(SDLK_z);key(SDLK_DOWN);key(SDLK_RETURN);break;
+    case 17: capture(r,"paladin");key(SDLK_z);key(SDLK_UP);key(SDLK_UP);key(SDLK_RETURN);break;
     case 18: key(SDLK_3);key(SDLK_DOWN);key(SDLK_4);break;
-    case 19: capture(r,"speed");key(SDLK_z);key(SDLK_DOWN);key(SDLK_RETURN);break;
+    case 19: capture(r,"speed");key(SDLK_z);for(int k=0;k<4;k++)key(SDLK_UP);key(SDLK_RETURN);break;
     case 20: capture(r,"quit");key(SDLK_RETURN);break;
     case 21: capture(r,"no");key(SDLK_ESCAPE);break;
     case 22: assert(frames==before+3);key(SDLK_p);break;
@@ -274,7 +274,7 @@ static void check_menu(SDL_Renderer *r) {
     case 36: assert(frames==before+25);capture(r,"menu_button");BUTTON(BACK,0);break;
     case 37: assert(frames==before+25);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);break;
     case 38: key(SDLK_DOWN);key(SDLK_RETURN);break;
-    case 39: assert(frames>before+25);saved_games();key(SDLK_ESCAPE);key(SDLK_UP);key(SDLK_UP);key(SDLK_RETURN);break;
+    case 39: assert(frames>before+25);saved_games();key(SDLK_ESCAPE);key(SDLK_UP);key(SDLK_RETURN);break;
     case 40: key(SDLK_LEFT);key(SDLK_RETURN);puts("PASS modal pause and resume, RT cycle and dedicated menu button, load and Quit");break;
     default:if(steps>41)abort();
     }
@@ -296,17 +296,17 @@ static void mouse_menu(SDL_Renderer *r) {
     if(steps>2 && steps<19)assert(frames==before);
     switch(steps) {
         case 2: before=frames;key(SDLK_ESCAPE);break;
-        case 3: pick(128,73);break; // Sounds
+        case 3: pick(75,101);break; // Sounds
         case 4: pointer_event(SDL_MOUSEBUTTONDOWN,31,94,1);break;
         case 5: pointer_event(SDL_MOUSEMOTION,116,94,0);break;
         case 6: pointer_event(SDL_MOUSEBUTTONUP,116,94,1);pick(28,145);break;
         case 7: capture(r,"mousevol");pick(227,48);break;
-        case 8: pick(128,127);break; // Reputation
+        case 8: pick(181,108);break; // Reputation
         case 9: key(SDLK_DOWN);break;
         case 10: capture(r,"liberate");pick(181,192);break;
         case 11: capture(r,"forecast");pick(222,85);break;
         case 12: capture(r,"nexttown");pick(225,24);key(SDLK_z);break;
-        case 13: pick(128,145);break; // Classes
+        case 13: pick(181,125);break; // Classes
         case 14: pick(155,135);break; // Knight
         case 15: capture(r,"branch");key(SDLK_F8);break;
         case 16: capture(r,"original");key(SDLK_F8);break;

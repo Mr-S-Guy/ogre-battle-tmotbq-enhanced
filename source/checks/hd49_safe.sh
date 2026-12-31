@@ -53,7 +53,7 @@ run() {
         grep -q "Played 4 frames" result || fail
         grep -q 'Hardware check passed' "$log" || fail
         grep -q 'END status=0' "$log" || fail
-        if [[ $mode != links ]];then grep -q 'HD49b / 1.0.2' "$folder/hd-audio.log" || fail;fi
+        if [[ $mode != links ]];then grep -q 'HD50d / 1.0.2' "$folder/hd-audio.log" || fail;fi
     else
         grep -q "Message error" result || fail
     fi

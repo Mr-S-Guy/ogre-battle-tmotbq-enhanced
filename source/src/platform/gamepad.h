@@ -10,7 +10,7 @@
 typedef struct {
     SDL_GameController *device;
     SDL_JoystickID id;
-    Uint32 buttons, consumed, pending;
+    Uint32 buttons, consumed, pending, menu_taps;
     Uint32 blocked_axes;
     int blocked_guide;
     int select_pending;  // Only this pad's trigger release can send Select.
@@ -85,6 +85,7 @@ static int pad_modifier(const GamePad *p) {
 // Other controls on this device and other controllers remain independent.
 static void pad_suspend(GamePad *p) {
     p->consumed |= p->buttons;
+    p->menu_taps=0;
     p->pending=0;
     p->select_pending=0;
     if (p->buttons & PAD_KEY(GUIDE)) p->blocked_guide=1;
@@ -105,6 +106,10 @@ static int pad_buttons(GamePad *p, Uint32 down, unsigned *actions) {
     // A complete Back tap may fit between two polls. Otherwise defer it
     // until pad_read so that a trigger arriving in this poll wins.
     if (p->pending & ~down & PAD_KEY(BACK)) *actions |= PAD_MENU;
+    // A complete press/release between samples has no held state.
+    // Retain just its unmodified edge for the pause menu. Shortcuts
+    // already consumed on this pad never enter the menu input stream.
+    if(!pad_modifier(p))p->menu_taps |= p->pending & ~down & ~p->consumed;
     p->buttons=down;
     if (!(down & PAD_KEY(GUIDE))) p->blocked_guide=0;
     p->consumed &= down;
@@ -235,6 +240,29 @@ static int pad_event(GamePad *pads, const SDL_Event *e, unsigned *actions) {
     return 0;
 }
 
+// Use the same physical mapping for held buttons and short menu taps.
+static uint16_t pad_button_bits(const GamePad *p,Uint32 down) {
+    uint16_t joy=0;
+    if (down & PAD_KEY(A)) joy |= pad_south_confirm(p->type) ? 0x0080 : 0x8000;
+    if (down & PAD_KEY(B)) joy |= pad_south_confirm(p->type) ? 0x8000 : 0x0080;
+    if (down & PAD_KEY(X)) joy |= 0x4000;
+    if (down & PAD_KEY(Y)) joy |= 0x0040;
+    if (down & PAD_KEY(START)) joy |= 0x1000;
+    if (down & PAD_KEY(DPAD_UP)) joy |= 0x0800;
+    if (down & PAD_KEY(DPAD_DOWN)) joy |= 0x0400;
+    if (down & PAD_KEY(DPAD_LEFT)) joy |= 0x0200;
+    if (down & PAD_KEY(DPAD_RIGHT)) joy |= 0x0100;
+    if (down & PAD_KEY(LEFTSHOULDER)) joy |= 0x0020;
+    if (down & PAD_KEY(RIGHTSHOULDER)) joy |= 0x0010;
+    return joy;
+}
+
+static uint16_t pad_take_menu_taps(GamePad *p) {
+    Uint32 taps=p->menu_taps;
+    p->menu_taps=0;
+    return p->device && !pad_modifier(p)?pad_button_bits(p,taps):0;
+}
+
 // Reconcile pads already held at startup/hotplug and sample the game once
 // per frame. A held button still plays normally after the mouse takes over.
 static int pad_read(GamePad *p, uint16_t *joy, unsigned *actions) {
@@ -262,17 +290,11 @@ static int pad_read(GamePad *p, uint16_t *joy, unsigned *actions) {
         *actions |= PAD_SELECT;
     }
     down &= ~p->consumed;
-    if (down & PAD_KEY(A)) *joy |= pad_south_confirm(p->type) ? 0x0080 : 0x8000;
-    if (down & PAD_KEY(B)) *joy |= pad_south_confirm(p->type) ? 0x8000 : 0x0080;
-    if (down & PAD_KEY(X)) *joy |= 0x4000;
-    if (down & PAD_KEY(Y)) *joy |= 0x0040;
-    if (down & PAD_KEY(START)) *joy |= 0x1000;
-    if ((down & PAD_KEY(DPAD_UP)) || a[SDL_CONTROLLER_AXIS_LEFTY]<-16000) *joy |= 0x0800;
-    if ((down & PAD_KEY(DPAD_DOWN)) || a[SDL_CONTROLLER_AXIS_LEFTY]>16000) *joy |= 0x0400;
-    if ((down & PAD_KEY(DPAD_LEFT)) || a[SDL_CONTROLLER_AXIS_LEFTX]<-16000) *joy |= 0x0200;
-    if ((down & PAD_KEY(DPAD_RIGHT)) || a[SDL_CONTROLLER_AXIS_LEFTX]>16000) *joy |= 0x0100;
-    if (down & PAD_KEY(LEFTSHOULDER)) *joy |= 0x0020;
-    if (down & PAD_KEY(RIGHTSHOULDER)) *joy |= 0x0010;
+    *joy |= pad_button_bits(p,down);
+    if (a[SDL_CONTROLLER_AXIS_LEFTY]<-16000) *joy |= 0x0800;
+    if (a[SDL_CONTROLLER_AXIS_LEFTY]>16000) *joy |= 0x0400;
+    if (a[SDL_CONTROLLER_AXIS_LEFTX]<-16000) *joy |= 0x0200;
+    if (a[SDL_CONTROLLER_AXIS_LEFTX]>16000) *joy |= 0x0100;
     return active;
 }
 #undef PAD_KEY

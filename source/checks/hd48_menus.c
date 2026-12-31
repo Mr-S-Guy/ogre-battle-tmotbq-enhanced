@@ -1,4 +1,4 @@
-// Verify class-card geometry, click projection with the countdown present,
+// Verify home and class-card geometry, click projection with the countdown present,
 // all sound values and speed pairs. Only run with a private --user folder.
 #define __wrap_headless_run prior_manual
 #include "hd42_manual.c"
@@ -37,6 +37,42 @@ static void inspect(PauseMenu *m) {
     }
     pages++;
 }
+// Project each visible label, not only the center of its button. Headings
+// must remain outside the nine hit areas even with the map tracker active.
+static void home_layout(PauseMenu *m) {
+    static const char *const names[]={
+        "Sounds","Controls","Save State","Reputation","Classes","Items","Speed","Quit","Resume"
+    };
+    pm_dimensions(m);
+    inspect(m);
+    SDL_Rect panel=pm_layout(m);
+    assert(m->hits==(int)SDL_arraysize(names));
+    int found[SDL_arraysize(names)]={0},headings=0;
+    for(int i=0;i<m->hits;i++)for(int j=0;j<i;j++)
+        assert(!SDL_HasIntersection(&m->hit[i].rect,&m->hit[j].rect));
+    for(int i=0;i<page.count;i++) {
+        GuideLine *l=page.lines+i;
+        int w=gd_measure(l->s,l->size);
+        assert(w<=l->limit);
+        int choice=-1;
+        for(int j=0;j<m->hits;j++)if(!strcmp(l->s,names[j])) {
+            choice=j;found[j]++;
+        }
+        if(!strcmp(l->s,"Game Options")) {assert(l->x<m->pw/2);headings|=1;}
+        if(!strcmp(l->s,"Field Guide")) {assert(l->x>m->pw/2);headings|=2;}
+        for(int dx=-1;dx<=1;dx++) {
+            int x=panel.x+(l->x+dx*(w/2))*panel.w/(m->pw+4);
+            int y=panel.y+l->y*panel.h/(m->ph+4);
+            SDL_Point pt=pm_local_point(m,x,y);
+            int action=-1;
+            for(int j=0;j<m->hits;j++)
+                if(SDL_PointInRect(&pt,&m->hit[j].rect))action=m->hit[j].action;
+            assert(action==choice);
+        }
+    }
+    assert(headings==3);
+    for(int i=0;i<m->hits;i++)assert(found[i]==1);
+}
 int __wrap_headless_run(const Options *o) {
     assert(o->load_state && state_load(o->load_state));
     memcpy(before,g_wram,sizeof before);
@@ -44,6 +80,17 @@ int __wrap_headless_run(const Options *o) {
     int profiles[]={-1,SDL_CONTROLLER_TYPE_XBOXONE,SDL_CONTROLLER_TYPE_PS5,SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO};
     int widths[]={0,1,16,21,44,71,100,128};
     for(int t=0;t<4;t++){
+        PauseMenu home={.open=1,.page=PM_HOME,.type=profiles[t],.hover=-1};
+        for(int i=0;i<(int)SDL_arraysize(widths);i++) {
+            ui_change_margin(widths[i]);
+            for(int active=0;active<2;active++){
+                home.days.active=active;
+                for(int k=0;k<pm_rows(&home);k++) {
+                    home.row=k;
+                    home_layout(&home);
+                }
+            }
+        }
         PauseMenu m={.open=1,.page=PM_CLASSES,.pw=488,.ph=420,.type=profiles[t],.hover=-1,.branch=-1};
         for(int id=1;id<=125;id++)for(int view=0;view<3;view++) {
             pm_choose_class(&m,id);

@@ -381,7 +381,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) o->wav = fopen(argv[++i], "wb");
         else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) { usage(); return 0; }
         else if (has_rom_extension(argv[i])) {
-            return startup_error(!o->headless, "Ogre Battle HD49b - Setup required",
+            return startup_error(!o->headless, "Ogre Battle HD50d - Setup required",
                 "Open ogre-install and drop your unmodified US SNES file into the setup window. This program uses the installed data.");
         } else { fprintf(stderr, "unknown argument: %s\n", argv[i]); usage(); return 1; }
     }
@@ -391,9 +391,9 @@ int main(int argc, char **argv) {
     paths_init(data_dir, user_dir);
     char err[640]={0};
     int gui=!o->headless && !check_mods && !verify;
-    if(!hd49_paths_ok())return startup_error(gui,"Ogre Battle HD49b - Invalid folder",
+    if(!hd49_paths_ok())return startup_error(gui,"Ogre Battle HD50d - Invalid folder",
         "Choose a shorter, accessible folder for your installation and saves.");
-    if(o->safe_mode && o->reset_settings)return startup_error(gui,"Ogre Battle HD49b - Choose one mode",
+    if(o->safe_mode && o->reset_settings)return startup_error(gui,"Ogre Battle HD50d - Choose one mode",
         "Use Safe Mode to try temporary defaults or Reset Settings to keep the new settings.");
     if(o->safe_mode) {
         o->no_mods=1;o->hd_font=0;o->explicit_scale=1;o->scale=2;
@@ -402,7 +402,7 @@ int main(int argc, char **argv) {
     if(!check_mods && !(o->headless && o->no_sram)) {
         if(!hd49_open_profile(o->safe_mode,o->no_sram,&o->first_launch,err,sizeof err)) {
             char detail[1800];snprintf(detail,sizeof detail,"%s\n\nFolder\n%s",err,paths_user());
-            return startup_error(gui,"Ogre Battle HD49b - Cannot open save folder",detail);
+            return startup_error(gui,"Ogre Battle HD50d - Cannot open save folder",detail);
         }
         if(gui)hd49_log_start(o->safe_mode,o->reset_settings,o->first_launch,!o->no_mods);
     }
@@ -432,9 +432,9 @@ int main(int argc, char **argv) {
             "%s\n\nOpen ogre-install and drop your own unmodified Ogre Battle: The March of the Black Queen (USA) SNES .sfc or .smc file into its window. Keep the original file separate. Your saves are in the user folder.\n\n%s",
             missing?"This folder has no installed game data.":"Game data is incomplete, modified or damaged.",
             *err?err:"The base game checksum did not match. Put customizations in mods instead of editing data/base.");
-        return startup_error(gui,missing?"Ogre Battle HD49b - Setup required":"Ogre Battle HD49b - Check game data",detail);
+        return startup_error(gui,missing?"Ogre Battle HD50d - Setup required":"Ogre Battle HD50d - Check game data",detail);
     }
-    if(verify) { puts("HD49b base game verified. Profile write and replacement check passed.");return 0; }
+    if(verify) { puts("HD50d base game verified. Profile write and replacement check passed.");return 0; }
     hd49_note("US base game verified");
     g_rom_base_size = (uint32_t)rom_size;
     if (check_mods) {
@@ -457,7 +457,7 @@ int main(int argc, char **argv) {
         const TableSchema *const *schemas = schemas_all(&nschemas);
         if (mod_apply_all(mods, schemas, nschemas, &g_rom, &rom_size, stderr, err, sizeof err) != 0) {
             char detail[850]; snprintf(detail,sizeof detail,"%s\n\nLaunch Safe Mode to play without mods.",err);
-            return startup_error(gui,"Ogre Battle HD49b - Mod error",detail);
+            return startup_error(gui,"Ogre Battle HD50d - Mod error",detail);
         }
     }
     g_rom_size = (uint32_t)rom_size;
@@ -478,7 +478,7 @@ int main(int argc, char **argv) {
     hd49_note("Opening campaign");
     sram_init(o->no_sram);
     if(gui && !o->no_sram && sram_blocked())return startup_error(gui,
-        "Ogre Battle HD49b - Cannot open campaign",
+        "Ogre Battle HD50d - Cannot open campaign",
         "The campaign file is unreadable, has an unexpected size or needs repair. The original files have been preserved. Back up the entire user folder. Check user/backups for earlier saves before trying again.");
     if(sram_backup_failed()) hd49_note("Campaign backup unavailable");
     hd49_note("Campaign ready");
@@ -533,7 +533,7 @@ int main(int argc, char **argv) {
         return wide_check(side_test);
     }
     if (o->load_state && !state_load(o->load_state)) return startup_error(gui,
-        "Ogre Battle HD49b - Cannot load state","The selected state is missing or invalid. Try a different slot or start the game normally.");
+        "Ogre Battle HD50d - Cannot load state","The selected state is missing or invalid. Try a different slot or start the game normally.");
 
     lz_base = g_frame_count;
     int rc = o->headless ? headless_run(o) : frontend_run(o);

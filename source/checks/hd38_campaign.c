@@ -251,6 +251,10 @@ static int branch_event(void) {
         for(int k=0;k<100;k++){
             int cls=ram8(0x7ba+k);
             if(cls==99 || cls==103 || cls==125) g_wram[0x7ba+k]=1;
+        }
+        // There are 100 roster slots but only 63 item/quantity pairs.
+        // The stage number follows the final pair at 0x15fc.
+        for(int k=0;k<63;k++){
             int id=ram8(0x157e + 2*k);
             if((id>=186 && id<200) || id==7) g_wram[0x157e + 2*k]=1;
         }

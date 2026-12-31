@@ -131,7 +131,7 @@ void __wrap_SDL_RenderPresent(SDL_Renderer *r){
     case 10:CHECK(!ui_margin);mouse_label=card;click(42,21);break;
     case 11:CHECK(card!=mouse_label);PRESS(DPAD_DOWN,1);break;
     case 12:CHECK(card==shown);PRESS(DPAD_DOWN,0);break;
-    case 13:for(int i=0;i<3;i++)key(SDLK_DOWN);key(SDLK_RETURN);break;
+    case 13:for(int i=0;i<4;i++)key(SDLK_DOWN);key(SDLK_RETURN);break; // Controls to Classes
     case 14:PRESS(DPAD_DOWN,1);break; // Knight
     case 15:classes=card;previous=panel_hash;PRESS(DPAD_DOWN,0);break;
     case 16:PRESS(X,1);break; // Parent should select Fighter, not hide the card.
@@ -141,7 +141,7 @@ void __wrap_SDL_RenderPresent(SDL_Renderer *r){
     case 20:CHECK(card==previous);trigger(0);break;
     case 21:trigger(1);break;
     case 22:CHECK(card==classes);trigger(0);break;
-    case 23:key(SDLK_ESCAPE);key(SDLK_DOWN);key(SDLK_RETURN);break; // Speed
+    case 23:key(SDLK_ESCAPE);key(SDLK_UP);key(SDLK_UP);key(SDLK_RETURN);break; // Speed
     case 24:PRESS(DPAD_DOWN,1);break;
     case 25:CHECK(card==shown);previous=panel_hash;PRESS(DPAD_DOWN,0);break;
     case 26:trigger(1);break;

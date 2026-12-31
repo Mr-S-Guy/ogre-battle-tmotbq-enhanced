@@ -58,7 +58,7 @@ int __wrap_output_queue(SDL_AudioDeviceID d,const void *buf,Uint32 bytes) {
     if(mode<3 && q>12 && q<=close) {
         assert(sim==frozen && !memcmp(mem,g_wram,sizeof mem));
         if(q==14) {
-            key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_DOWN);
+            key(SDLK_RIGHT); // First entry of Field Guide
             key(SDLK_RETURN);key(SDLK_RETURN); // Reputation, Town preview
         }
         if(q>=close-2)key(SDLK_ESCAPE); // preview, guide, root

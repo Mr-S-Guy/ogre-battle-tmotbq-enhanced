@@ -6,7 +6,7 @@
 static void hardware_error(SDL_Window *win,const char *message) {
     hd49_note(message);
     fprintf(stderr,"%s\n",message);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Ogre Battle HD49b",message,win);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Ogre Battle HD50d",message,win);
 }
 
 // Even a renderer which opens successfully may reject streaming textures.

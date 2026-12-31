@@ -10,7 +10,7 @@ body:
     id: build
     attributes:
       label: Build and operating system
-      placeholder: HD49b on Windows 11 x64
+      placeholder: HD50d on Windows 11 x64
     validations:
       required: true
   - type: dropdown
@@ -24,6 +24,7 @@ body:
         - Combat or cutscene
         - Unit editing or renaming
         - Save, load or settings
+        - Pause menu, Field Guide or item locations
         - Audio or speed
         - Display or controls
         - Other

@@ -70,7 +70,9 @@ int __wrap_pace_batch(const Pacing *pace,int requested) {
     batch=0;return rate;
 }
 void __real_run_frame(void);
+static unsigned long long batch_start;
 void __wrap_run_frame(void) {
+    if(!batch)batch_start=g_cyc;
     ++batch;frames++;assert(g_ppu_skip_render==(batch<rate));
     __real_run_frame();
 }
@@ -99,14 +101,21 @@ int __wrap_output_queue(SDL_AudioDeviceID d,const void *data,Uint32 n) {
         assert(!memcmp(mem,g_wram,sizeof mem) && frames==at);checks++;
         assert(n>=532*4 && n<=20*540*4);
     } else {
-        assert(batch==rate && n>=520*4 && n<=541*4);
+        // A checkpoint may resume partway through its first video frame.
+        // Check actual elapsed master clocks as in hd39_sound_transitions.
+        // Keep the normal frame-size bounds on every subsequent block.
+        assert(batch==rate && rate && g_cyc>batch_start);
+        unsigned long long elapsed=g_cyc-batch_start;
+        int expected=(int)((elapsed*32000+10738636*rate)/(21477272*rate));
+        assert(abs((int)(n/4)-expected)<=3 && n>0 && n<=541*4);
+        if(q!=1)assert(n>=520*4);
     }
     int rc=__real_output_queue(d,data,n);
     assert(!rc);
     if(q<70 || q>=235) press(SDLK_1+((q*3)&3));
     if(q>=70 && q<130)rt(!(q&1));
     if(q==130){memcpy(mem,g_wram,sizeof mem);at=frames;press(SDLK_ESCAPE);}
-    if(q==131){for(int i=0;i<3;i++)press(SDLK_DOWN);press(SDLK_RETURN);}
+    if(q==131){press(SDLK_RIGHT);press(SDLK_RETURN);} // Reputation
     if(q==183){press(SDLK_ESCAPE);press(SDLK_DOWN);press(SDLK_RETURN);}
     if(q>=132 && q<233) for(int i=0;i<4;i++)spin((q/7)&1?1:-1);
     if(q==234 || q==235)press(SDLK_ESCAPE);

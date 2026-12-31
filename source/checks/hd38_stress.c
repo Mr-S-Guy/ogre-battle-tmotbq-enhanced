@@ -36,9 +36,15 @@ static void focus(int on) {
     assert(SDL_PushEvent(&e)>0);
 }
 static void slider(Uint32 type,int x) {
+    // The map-days card can push the Sounds panel to the right. Keep the
+    // 50% down and 100% motion probes relative to the actual slider.
+    PauseMenu m={.page=PM_SOUNDS};
+    days_read(&m.days,guide_page(-1));
+    pm_dimensions(&m);
+    SDL_Rect panel=pm_layout(&m);
     SDL_Event e={.type=type};
-    if(type==SDL_MOUSEMOTION){e.motion.x=ui_margin+6+x;e.motion.y=94;e.motion.xrel=1;}
-    else {e.button.x=ui_margin+6+x;e.button.y=94;e.button.button=SDL_BUTTON_LEFT;}
+    if(type==SDL_MOUSEMOTION){e.motion.x=panel.x+x;e.motion.y=panel.y+62;e.motion.xrel=1;}
+    else {e.button.x=panel.x+x;e.button.y=panel.y+62;e.button.button=SDL_BUTTON_LEFT;}
     assert(SDL_PushEvent(&e)>0);
 }
 static void inactive(void) {
@@ -241,10 +247,8 @@ static void class_input(void) {
 // Geometry is in logical game coordinates, as after SDL viewport conversion.
 static void repaint(PauseMenu *m) {
     static GuideCanvas canvas;
-    static const int widths[]={288,488,488,488,488,488,488,424};
-    static const int heights[]={396,320,340,372,420,420,320,210};
     assert(m->open && m->page>=0 && m->page<=PM_QUIT);
-    m->pw=widths[m->page];m->ph=heights[m->page];
+    pm_dimensions(m);
     pm_paint(m,&canvas);
     assert(m->hits && m->hits<(int)SDL_arraysize(m->hit));
 }
@@ -282,7 +286,7 @@ static void matrix(void) {
                 if(page==PM_QUIT) {
                     assert(m.row==1 && !m.quit);
                     press_zone(&m,1);assert(m.page==PM_HOME && !m.quit);
-                    repaint(&m);press_zone(&m,6);repaint(&m);
+                    repaint(&m);press_zone(&m,PM_QUIT-1);repaint(&m);
                     pm_nav(&m,0x200);assert(m.row==0);
                     pm_go(&m,PM_BACK);
                 } else press_zone(&m,PM_BACK);

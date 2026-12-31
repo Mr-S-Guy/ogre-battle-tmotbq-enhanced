@@ -37,17 +37,15 @@ static const int pad_types[]={-1,SDL_CONTROLLER_TYPE_XBOX360,SDL_CONTROLLER_TYPE
     SDL_CONTROLLER_TYPE_PS3,SDL_CONTROLLER_TYPE_PS4,SDL_CONTROLLER_TYPE_PS5,
     SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO,SDL_CONTROLLER_TYPE_VIRTUAL};
 static unsigned painted,seen[8],tab_ctx[8][GUIDE_PAGE_COUNT],guide_seen[8],
-    class_seen[126][3],visits[8],slots[STATE_SLOTS],saves,loads,reopens,
+    class_seen[126][3],visits[PM_QUIT+1],slots[STATE_SLOTS],saves,loads,reopens,
     city_draws,examples,attempts[8],quit_yes,quit_no;
 static int saved_count;
 static void render(PauseMenu *m,int device) {
     static GuideCanvas canvas;
-    static const int widths[]={288,488,488,488,488,488,488,424};
-    static const int heights[]={396,320,340,372,420,420,320,210};
     CHECK(m->open && m->page>=0 && m->page<=PM_QUIT);
     if(!m->dirty && m->type==pad_types[device] && m->hits)return;
     m->type=pad_types[device];
-    m->pw=widths[m->page];m->ph=heights[m->page];
+    pm_dimensions(m);
     pm_paint(m,&canvas);m->dirty=0;
     CHECK(m->hits>0 && m->hits<(int)SDL_arraysize(m->hit));
     CHECK(canvas.count>0 && canvas.count<(int)SDL_arraysize(canvas.lines));
@@ -76,7 +74,7 @@ static void render(PauseMenu *m,int device) {
 static void valid_menu(const PauseMenu *m) {
     CHECK(m->page>=0 && m->page<=PM_QUIT);
     CHECK(m->row>=0 && m->row<((m->page==PM_REP && m->pos)?2:pm_rows((PauseMenu *)m)));
-    CHECK(m->home>=0 && m->home<7);
+    CHECK(m->home>=0 && m->home<PM_QUIT);
     CHECK(m->branch>=-1);
     CHECK(m->detail>=0 && m->detail<=2);
     CHECK(!m->book_leader || book_can_lead(m->book_leader));
@@ -93,12 +91,14 @@ static void valid_menu(const PauseMenu *m) {
     for(int i=0;i<4;i++) CHECK(i<2?(unsigned)m->values[i]<=100:(unsigned)(m->values[i]-1)<4);
     CHECK(!m->load || (!m->open && m->page==PM_SAVE));
     CHECK(!m->quit || (m->page==PM_QUIT && m->row==0));
-    CHECK(m->drag>=0 && m->drag<=3);
-    if(m->drag)CHECK(m->drag<3 ? m->page==PM_SOUNDS : m->page==PM_CLASSES || (m->page==PM_REP && !m->pos));
+    CHECK(m->drag>=0 && m->drag<=4);
+    if(m->drag==4)CHECK(m->page==PM_ITEMS && m->items.places);
+    if(m->drag)CHECK(m->drag<3 ? m->page==PM_SOUNDS : m->page==PM_CLASSES || m->page==PM_ITEMS || (m->page==PM_REP && !m->pos));
 }
 static void check_back(const PauseMenu *b,const PauseMenu *m) {
     CHECK(!m->quit && !m->load);
     if(b->page==PM_HOME)CHECK(!m->open);
+    else if(b->page==PM_ITEMS && b->items.places)CHECK(m->page==PM_ITEMS && !m->items.places);
     else if(b->page==PM_CLASSES && b->branch>=0)CHECK(m->page==PM_CLASSES && m->branch==-1);
     else if(b->page==PM_CLASSES && b->detail)CHECK(m->page==PM_CLASSES && !m->detail);
     else if(b->page==PM_REP && (b->pos||b->reveal))CHECK(m->page==PM_REP && !m->pos && !m->reveal);
@@ -149,7 +149,7 @@ static int hit(PauseMenu *m,int k,int hover,int *changed_value) {
     mouse(m,SDL_MOUSEBUTTONUP,x,y,SDL_BUTTON_LEFT);
     CHECK(!m->drag);
     if(a==PM_BACK)check_back(&before,m);
-    else if(before.page==PM_HOME)CHECK(a==7?!m->open:m->page==a+1);
+    else if(before.page==PM_HOME)CHECK(a==PM_QUIT?!m->open:m->page==a+1);
     else if(before.page==PM_QUIT)CHECK(a==0?m->quit:m->page==PM_HOME);
     else if(a>=PM_VALUE && a<PM_VALUE+8) {
         *changed_value=2+(a-PM_VALUE)/4;
@@ -271,6 +271,12 @@ static void menus(unsigned count) {
             if(!back && b.days.active && b.page!=PM_CLASSES && (k&0x4000)) {
                 CHECK(m.days.show!=b.days.show && m.open && !m.load && !m.quit);
                 CHECK(m.page==b.page && m.row==b.row && !memcmp(b.values,m.values,sizeof b.values));
+            } else if(!back && (b.page==PM_SAVE || b.page==PM_QUIT) &&
+                      (k&0x4f70) && (k&0x1080)) {
+                // A simultaneous navigation input must never confirm a
+                // destructive command. The selection itself can move.
+                CHECK(m.open && !m.load && !m.quit && m.page==b.page);
+                CHECK(!strcmp(m.notice,b.notice));
             } else if(!back && !(k&0x30) && (k&0x1080))accept=b.row;
             if(!back && b.page==PM_SOUNDS)changed=b.row;
             if(!back && b.page==PM_SPEED)changed=b.row+2;
@@ -322,7 +328,7 @@ static void menus(unsigned count) {
     printf("PASS menu seed %08x, %u randomized interactions, %u paints, %u reopen and settings checks, %u temporary state saves and %u loads.\n",start_seed,count,painted,reopens,saves,loads);
     printf("Simulated in-progress slot markers: %u saves, %u restores.\n",protected_saves,protected_loads);
     printf("Inputs: click/drag %u, hover %u, wheel %u, keyboard %u, pad %u, shortcuts %u, right-click %u, back/rapid keys %u.\n",attempts[0],attempts[1],attempts[2],attempts[3],attempts[4],attempts[5],attempts[6],attempts[7]);
-    printf("Pages: home %u, sounds %u, controls %u, save %u, reputation %u, classes %u, speed %u, quit %u. Confirmed quit %u, canceled via No %u.\n",visits[0],visits[1],visits[2],visits[3],visits[4],visits[5],visits[6],visits[7],quit_yes,quit_no);
+    printf("Pages: home %u, sounds %u, controls %u, save %u, reputation %u, classes %u, items %u, speed %u, quit %u. Confirmed quit %u, canceled via No %u.\n",visits[0],visits[1],visits[2],visits[3],visits[4],visits[5],visits[6],visits[7],visits[8],quit_yes,quit_no);
     printf("Class panels %u/375, controls contexts %u/%d, town previews %u, story examples %u.\n",cards,seen_guides,8*GUIDE_PAGE_COUNT,city_draws,examples);
 }
 // Keyboard browsing pins the visible class, including when a path was

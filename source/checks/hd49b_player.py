@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
  root=Path(tmp)
  install=root/'Ogre Battle Ω  49b';shutil.copytree(dist,install)
  empty=root/'outside';empty.mkdir()
- game=install/'ogre-hd49'; setup=install/'ogre-install'
+ game=install/'ogre-hd50d'; setup=install/'ogre-install'
  env=dict(os.environ,SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',SDL_RENDER_DRIVER='software',
           HOME=str(empty),OGRE_INSTALL_DEST=str(empty),OGRE_INSTALL_DROP=str(rom),
           OGRE_INSTALL_SHOT=str(empty/'shot'),OGRE_INSTALL_PLAY='1')

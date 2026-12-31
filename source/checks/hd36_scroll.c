@@ -56,7 +56,7 @@ int __wrap_output_queue(SDL_AudioDeviceID d,const void *buf,Uint32 bytes) {
     }
     if(q>20 && q<=228) {
         assert(sim==paused && !memcmp(snapshot,g_wram,sizeof g_wram));
-        if(q==22){key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);}
+        if(q==22){key(SDLK_RIGHT);key(SDLK_RETURN);} // Reputation
         if(q==123)key(SDLK_ESCAPE);
         if(q==124){key(SDLK_DOWN);key(SDLK_RETURN);}
         if((q>=24 && q<123) || (q>=125 && q<224))

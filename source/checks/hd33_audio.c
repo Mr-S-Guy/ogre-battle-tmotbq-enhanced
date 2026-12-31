@@ -79,7 +79,7 @@ int __wrap_output_queue(SDL_AudioDeviceID d,const void *buf,Uint32 n) {
     case 152: click(116,94);break; // restore music to half
     case 180:
         key(SDLK_z);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_DOWN);
-        key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);break;
+        key(SDLK_RETURN);break; // Speed
     case 184: key(SDLK_4);key(SDLK_DOWN);key(SDLK_2);break;
     case 188: assert(history_save());break;
     case 198: case 199: key(SDLK_ESCAPE);break;
