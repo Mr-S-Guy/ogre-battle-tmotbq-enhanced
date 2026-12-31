@@ -1,0 +1,3 @@
+69eb0cb50a6b4372e4c53c8f5682e690cf9c558cfc8afaf83da39cc67d9df58e  OgreBattle-HD49b-Public1-Windows-x64.zip
+c94147d1e641b3b2118ac182c259cb49d5c19475a2611451106572d673e41420  OgreBattle-HD49b-Public1-Linux-x64.tar.gz
+5c81c1daec5399c47e5bfcc2bf4f97ca7696e358ff61275b7859762c94f9e5a5  OgreBattle-HD49b-Public-Source.zip
