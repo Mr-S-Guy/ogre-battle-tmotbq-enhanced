@@ -1,35 +1,55 @@
-**Unofficial Public Release 1 · HD49b** for *Ogre Battle: The March of the Black Queen*.
+# Ogre Battle: The March of the Black Queen — Enhanced PC Emulator
 
-**You need your own unmodified US SNES ROM** (`.sfc` or `.smc`). No ROM or converted game data is included.
+Play the SNES version of *Ogre Battle: The March of the Black Queen* on **Windows or Linux**. HD49b lets you see more of the battlefield in widescreen, give orders with the mouse or a controller, and set separate speeds for map movement and combat.
 
-## Download and play
+**Bring your own unmodified US SNES ROM** (`.sfc` or `.smc`). This unofficial release includes the emulator and setup tool. It contains no ROM or converted game data.
 
-Choose one archive for your computer. Each includes the emulator and setup.
+## Download HD49b for Windows or Linux
+
+Choose one package for your computer. You can also [check the latest release on GitHub](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/releases/latest).
 
 | Platform | Download | After extraction |
 | --- | --- | --- |
 | Windows x64 | [OgreBattle-HD49b-Public1-Windows-x64.zip](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/releases/download/v1.0.0-public.1/OgreBattle-HD49b-Public1-Windows-x64.zip) | Open `ogre-hd49.exe`. |
 | Linux x64 | [OgreBattle-HD49b-Public1-Linux-x64.tar.gz](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/releases/download/v1.0.0-public.1/OgreBattle-HD49b-Public1-Linux-x64.tar.gz) | Run `./ogre-hd49` in the extracted folder. |
 
-1. Extract the entire archive into a new folder you own. Keep the files together.
-2. Launch the emulator using the command above. Setup opens automatically the first time.
-3. Drag your unzipped ROM into the setup window, then choose **Play**. On Windows you can also click the drop area to browse.
-4. Press **Esc** for the pause menu. Hold **Space** or **LT / L2 / ZL** for a guide to the current screen.
+Windows executables are unsigned. Keep your security software enabled. Linux requires glibc 2.34 or later, SDL2 2.0.18 or later, and libcrypto 3. macOS support is experimental and available as source only.
 
-Windows binaries are unsigned. Keep security protections enabled. Linux needs glibc 2.34+, SDL2 2.0.18+ and libcrypto 3. macOS is an experimental source target only.
+## How do I play Ogre Battle on PC?
 
-## What to try
+1. Extract the entire download into a new folder you own. Keep all the files together.
+2. Start the program listed above. Setup opens automatically the first time.
+3. Drag your unzipped ROM into the setup window and select **Play**. On Windows you can also click the drop area to browse.
+4. To play again, open the same program. Your saves stay in the `user` folder.
 
-- Toggle widescreen with **F8** and fullscreen with **F11**.
-- Pan with **WASD** or the right stick. Switch between mouse and controller during play.
-- Open **Esc → Speed** to set map and combat speeds separately. Use **1–4** or the right trigger to change the active speed.
-- Rename eligible characters on their cards. Visit **Esc → Save State** to review your five most recent states.
-- Adjust music and sound effects independently under **Esc → Sounds**.
-- The optional **Classes** and **Reputation** pages in the pause menu include gameplay spoilers.
+If setup rejects your ROM, check that you have the unmodified US Super Nintendo release. Its CRC32 is `ACFDB7B8` after any 512-byte copier header is removed.
 
-Back up your entire `user` folder before testing with existing progress. Third-party mods are off by default.
+## What does HD49b change?
+
+**Widescreen maps.** Press **F8** in fullscreen or a wide window to switch between the original view and widescreen. The wider battlefield shows extra terrain without stretching the picture. You can select units and issue orders in the extra space. Widescreen also works on the world map and in Edit Units.
+
+**Independent speeds.** Open **Esc → Speed** to choose 1×, 2×, 3× or 4× separately for the map and combat. For example, set the map to 3× and combat to 1× to move quickly between fights and watch each battle at normal speed.
+
+**Saves, sound and names.** Open **Esc → Save State** to review your five most recent states. Adjust music and sound effects independently under **Esc → Sounds**. You can rename eligible characters from their cards.
+
+The optional **Classes** and **Reputation** pages in the pause menu contain gameplay spoilers.
+
+## Keyboard, mouse and controller shortcuts
+
+| Action | Keyboard | Xbox | PlayStation | Switch Pro |
+| --- | --- | --- | --- | --- |
+| Pause menu | Esc | View or Back | Share or Create | − |
+| Show controls for this screen | Hold Space | Hold LT | Hold L2 | Hold ZL |
+| Pan the map | WASD | Right stick | Right stick | Right stick |
+| Change the active speed | 1–4 | RT | R2 | ZR |
+| Toggle widescreen | F8 | LT + Y | L2 + Triangle | ZL + X |
+| Toggle fullscreen | F11 | LT + Menu | L2 + Options | ZL + Plus |
+
+Press **F6** to release or recapture the mouse. You can switch between mouse and controller during play.
 
 ## Feedback
+
+Back up your entire `user` folder before testing with existing progress. Third-party mods are off by default.
 
 Sign in to GitHub and [report a bug or share playtest feedback](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/issues/new/choose). Include HD49b, your operating system, input device, the stage or screen and the steps you took. Keep ROMs, converted game files, personal saves and full logs private. For security concerns, follow the [private reporting instructions](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/blob/main/SECURITY.md).
 
@@ -37,11 +57,11 @@ Sign in to GitHub and [report a bug or share playtest feedback](https://github.c
 
 I proposed the HD49b improvements, defined how each feature should work and playtested the Windows build. AI tools, including ChatGPT and Codex, drove the implementation. They wrote and debugged code, developed automated tests and prepared documentation.
 
-## Source and integrity
+## Source code, credits and checksums
 
 [OgreBattle-HD49b-Public-Source.zip](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/releases/download/v1.0.0-public.1/OgreBattle-HD49b-Public-Source.zip) contains the matching source and build instructions. GitHub also provides two automatic snapshots of the tagged repository.
 
-**Checksum correction.** The attached `HD49b-Public1-SHA256.txt` lists the original Beta1 filenames. Its hash values still match. Use the [corrected checksum file](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/blob/main/HD49b-Public1-checksums.txt) or the following entries for the current filenames.
+**Checksum correction.** The original release attachment `HD49b-Public1-SHA256.txt` lists the original Beta1 filenames. Its hash values still match. Use the [corrected checksum file](https://github.com/Mr-S-Guy/ogre-battle-tmotbq-enhanced/blob/main/HD49b-Public1-checksums.txt) or the following entries for the current filenames.
 
 ```text
 69eb0cb50a6b4372e4c53c8f5682e690cf9c558cfc8afaf83da39cc67d9df58e  OgreBattle-HD49b-Public1-Windows-x64.zip
